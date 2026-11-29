@@ -1,10 +1,12 @@
 target/
 out/
 games/
+db/
 !.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
 .kotlin
+.env
 *.class
 *.jar
 *.bin
