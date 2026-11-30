@@ -11,7 +11,7 @@ RUN mvn -B package dependency:copy-dependencies -DincludeScope=runtime -DoutputD
 # ---------- Etapa 2: ejecutar (solo JRE 27, sin Maven ni código fuente) ----------
 FROM eclipse-temurin:27-jre
 WORKDIR /app
-COPY --from=build /app/target/game-service-1.0-SNAPSHOT.jar app.jar
+COPY --from=build /app/target/register-service-1.0-SNAPSHOT.jar app.jar
 COPY --from=build /app/target/lib ./lib
 EXPOSE 8082
 CMD ["java", "-cp", "app.jar:lib/*", "software.ulpgc.chess.Main"]
