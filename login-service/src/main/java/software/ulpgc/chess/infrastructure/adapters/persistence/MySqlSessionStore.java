@@ -50,14 +50,6 @@ public class MySqlSessionStore implements SessionStore {
         }
     }
 
-    private Session toSession(String token, ResultSet resultSet) throws SQLException {
-        return new Session(
-                token,
-                resultSet.getString(1),
-                resultSet.getTimestamp(2).toInstant()
-        );
-    }
-
     @Override
     public synchronized void delete(String token) {
         try {
@@ -65,6 +57,14 @@ public class MySqlSessionStore implements SessionStore {
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    private Session toSession(String token, ResultSet resultSet) throws SQLException {
+        return new Session(
+                token,
+                resultSet.getString(1),
+                resultSet.getTimestamp(2).toInstant()
+        );
     }
 
     private void deleteSession(String token) throws SQLException {
