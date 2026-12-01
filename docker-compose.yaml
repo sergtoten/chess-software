@@ -12,6 +12,7 @@ services:
     image: nginx:stable
     depends_on:
       - game-service
+      - register-service
     ports:
       - "127.0.0.1:8000:80"
     volumes:
@@ -32,7 +33,6 @@ services:
       - mysql_data:/var/lib/mysql
       - "./mysql/init:/docker-entrypoint-initdb.d:ro"
     healthcheck:
-      # 127.0.0.1 y no localhost: durante el init MySQL arranca un servidor temporal sin red
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
       interval: 5s
       retries: 20

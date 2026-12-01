@@ -9,7 +9,6 @@ import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 
-// Las tablas las crea mysql/init/01-schema.sql; aquí solo se insertan filas.
 public class MySqlUserStore implements UserStore {
 
     private static final int DUPLICATE_ENTRY = 1062;
