@@ -54,6 +54,16 @@ services:
       mysql-db:
         condition: service_healthy
 
+  login-service:
+    build: ./login-service
+    environment:
+      DB_URL: jdbc:mysql://mysql-db:3306/${MYSQL_DATABASE}
+      DB_USER: login
+      DB_PASSWORD: ${LOGIN_DB_PASSWORD:?falta LOGIN_DB_PASSWORD en .env}
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+
 volumes:
   games-data:
   mysql_data:

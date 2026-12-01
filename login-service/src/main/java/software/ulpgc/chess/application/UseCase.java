@@ -1,5 +1,16 @@
 package software.ulpgc.chess.application;
 
 public interface UseCase {
-    void execute();
+
+    Output execute(Input input);
+
+    interface Input {
+        String get(String key);
+    }
+
+    interface Output {
+        int status();
+        byte[] result();
+
+    }
 }
