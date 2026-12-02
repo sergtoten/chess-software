@@ -1,7 +1,11 @@
 /**
- * Puerto de servicio: lo que la aplicación necesita del backend.
+ * Puerto de servicio: lo que la aplicación necesita de game-service.
  * La UI y los casos de uso solo conocen este contrato; no saben si detrás
  * hay HTTP (HttpGameService) o un doble en memoria (FakeGameService).
+ *
+ * Quién juega lo dice el token de sesión (el backend lo sabe por él), así que
+ * ningún método recibe el id ni el nombre del jugador.
+ * Los errores llegan como ServiceError (ports/ServiceError.js).
  *
  * JavaScript no tiene interfaces: esta clase hace de "interfaz" y los
  * adaptadores la extienden y sobrescriben todos sus métodos.
@@ -23,32 +27,23 @@
  * }} Game
  */
 export class GameService {
-    /** @param {Player} player @returns {Promise<Game>} */
-    createGame(player) { throw new Error("not implemented"); }
+    /** @param {string} token @returns {Promise<Game>} */
+    createGame(token) { throw new Error("not implemented"); }
 
-    /** @param {Player} player @param {string} roomCode @returns {Promise<Game>} */
-    joinGame(player, roomCode) { throw new Error("not implemented"); }
+    /** @param {string} token @param {string} roomCode @returns {Promise<Game>} */
+    joinGame(token, roomCode) { throw new Error("not implemented"); }
 
-    /** @param {string} gameId @returns {Promise<Game>} */
-    getGame(gameId) { throw new Error("not implemented"); }
+    /** @param {string} token @param {string} gameId @returns {Promise<Game>} */
+    getGame(token, gameId) { throw new Error("not implemented"); }
 
     /**
-     * @param {Player} player @param {string} gameId
+     * @param {string} token @param {string} gameId
      * @param {string} move  "e2e4"
      * @param {PromotionKind} [promotion]
      * @returns {Promise<Game>}
      */
-    makeMove(player, gameId, move, promotion) { throw new Error("not implemented"); }
+    makeMove(token, gameId, move, promotion) { throw new Error("not implemented"); }
 
-    /** @param {Player} player @param {string} gameId @returns {Promise<Game>} */
-    resign(player, gameId) { throw new Error("not implemented"); }
-}
-
-/** Error que devuelven los adaptadores: código HTTP (0 = sin conexión) y mensaje. */
-export class GameServiceError extends Error {
-    /** @param {number} status @param {string} message */
-    constructor(status, message) {
-        super(message);
-        this.status = status;
-    }
+    /** @param {string} token @param {string} gameId @returns {Promise<Game>} */
+    resign(token, gameId) { throw new Error("not implemented"); }
 }

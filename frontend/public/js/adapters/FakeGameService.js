@@ -1,4 +1,5 @@
-import { GameService, GameServiceError } from "../ports/GameService.js";
+import { GameService } from "../ports/GameService.js";
+import { ServiceError } from "../ports/ServiceError.js";
 
 const PROMOTION_LETTERS = { Queen: "q", Rook: "r", Bishop: "b", Knight: "n" };
 
@@ -8,12 +9,20 @@ const PROMOTION_LETTERS = { Queen: "q", Rook: "r", Bishop: "b", Knight: "n" };
  * (abrir index.html?fake). Imita los códigos de error del backend, pero NO
  * valida las reglas del ajedrez: mueve la pieza a donde se le diga.
  * El creador juega siempre con blancas para que los tests sean deterministas.
+ * Como nginx, pregunta a FakeAuthService de quién es el token (401 si no vale).
  */
 export class FakeGameService extends GameService {
     #games = new Map();
     #nextId = 1;
 
-    async createGame(player) {
+    /** @param {import("./FakeAuthService.js").FakeAuthService} auth */
+    constructor(auth) {
+        super();
+        this.auth = auth;
+    }
+
+    async createGame(token) {
+        const player = this.auth.playerOf(token);
         const id = "game-" + this.#nextId++;
         const game = {
             id, roomCode: "ROOM" + id.slice(5).padStart(2, "0"),
@@ -25,29 +34,32 @@ export class FakeGameService extends GameService {
         return structuredClone(game);
     }
 
-    async joinGame(player, roomCode) {
+    async joinGame(token, roomCode) {
+        const player = this.auth.playerOf(token);
         const game = [...this.#games.values()].find(g => g.roomCode === roomCode);
-        if (!game) throw new GameServiceError(404, "room not found");
-        if (game.status !== "Waiting") throw new GameServiceError(409, "game is not waiting for a player");
-        if (game.white.id === player.id) throw new GameServiceError(409, "player is already in this game");
+        if (!game) throw new ServiceError(404, "room not found");
+        if (game.status !== "Waiting") throw new ServiceError(409, "game is not waiting for a player");
+        if (game.white.id === player.id) throw new ServiceError(409, "player is already in this game");
         game.black = player;
         game.status = "Ongoing";
         return structuredClone(game);
     }
 
-    async getGame(gameId) {
+    async getGame(token, gameId) {
+        this.auth.playerOf(token);
         return structuredClone(this.#find(gameId));
     }
 
-    async makeMove(player, gameId, move, promotion) {
+    async makeMove(token, gameId, move, promotion) {
+        const player = this.auth.playerOf(token);
         const game = this.#find(gameId);
-        if (!isInProgress(game)) throw new GameServiceError(409, "game is not in progress");
+        if (!isInProgress(game)) throw new ServiceError(409, "game is not in progress");
         const color = colorOf(game, player);
-        if (!color) throw new GameServiceError(403, "not a player of this game");
-        if (color !== game.turn) throw new GameServiceError(409, "not your turn");
+        if (!color) throw new ServiceError(403, "not a player of this game");
+        if (color !== game.turn) throw new ServiceError(409, "not your turn");
         const from = move.slice(0, 2), to = move.slice(2, 4);
         const piece = game.pieces[from];
-        if (!piece || piece.color !== color) throw new GameServiceError(422, "illegal move");
+        if (!piece || piece.color !== color) throw new ServiceError(422, "illegal move");
         delete game.pieces[from];
         game.pieces[to] = promotion ? { color, type: promotion.toLowerCase() } : piece;
         game.moves.push(move + (promotion ? PROMOTION_LETTERS[promotion] : ""));
@@ -55,11 +67,12 @@ export class FakeGameService extends GameService {
         return structuredClone(game);
     }
 
-    async resign(player, gameId) {
+    async resign(token, gameId) {
+        const player = this.auth.playerOf(token);
         const game = this.#find(gameId);
-        if (!isInProgress(game)) throw new GameServiceError(409, "game is not in progress");
+        if (!isInProgress(game)) throw new ServiceError(409, "game is not in progress");
         const color = colorOf(game, player);
-        if (!color) throw new GameServiceError(403, "not a player of this game");
+        if (!color) throw new ServiceError(403, "not a player of this game");
         game.status = "Resigned";
         game.result = color === "white" ? "BlackWins" : "WhiteWins";
         return structuredClone(game);
@@ -67,7 +80,7 @@ export class FakeGameService extends GameService {
 
     #find(gameId) {
         const game = this.#games.get(gameId);
-        if (!game) throw new GameServiceError(404, "game not found");
+        if (!game) throw new ServiceError(404, "game not found");
         return game;
     }
 }

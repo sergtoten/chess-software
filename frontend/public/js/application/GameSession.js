@@ -1,18 +1,31 @@
 /**
- * Estado de la pestaña: quién soy y la última versión de la partida que conozco.
+ * Estado de la pestaña: mi sesión (token y quién soy) y la última versión de la partida que conozco.
  * Lo comparten los casos de uso; la UI solo lo lee para pintar.
  */
 export class GameSession {
-    /** @param {import("../ports/GameService.js").Player} player */
-    constructor(player) {
-        this.player = player;
+    constructor() {
+        /** @type {string | null} token de login-service; va en cada petición como Bearer */
+        this.token = null;
+        /** @type {import("../ports/GameService.js").Player | null} */
+        this.player = null;
         /** @type {import("../ports/GameService.js").Game | null} */
+        this.game = null;
+    }
+
+    isLoggedIn() {
+        return this.token !== null;
+    }
+
+    /** Olvida la sesión y la partida (logout o sesión caducada). */
+    clear() {
+        this.token = null;
+        this.player = null;
         this.game = null;
     }
 
     /** @returns {'white'|'black'|null} mi color en la partida actual */
     myColor() {
-        if (!this.game) return null;
+        if (!this.game || !this.player) return null;
         if (this.game.white?.id === this.player.id) return "white";
         if (this.game.black?.id === this.player.id) return "black";
         return null;

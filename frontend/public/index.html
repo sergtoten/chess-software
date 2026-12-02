@@ -11,15 +11,28 @@
 <main>
     <h1>Ajedrez</h1>
 
+    <section id="auth" class="card" hidden>
+        <form id="auth-form">
+            <label>Usuario
+                <input id="username" maxlength="30" autocomplete="username">
+            </label>
+            <label>Contraseña
+                <input id="password" type="password" maxlength="72" autocomplete="current-password">
+            </label>
+            <button id="login" type="submit">Entrar</button>
+            <button id="register" type="button" class="secondary">Crear cuenta</button>
+            <p class="muted hint">Usuario: 3 a 30 letras, números, <code>_ . -</code> · Contraseña: 8 a 72 caracteres.</p>
+        </form>
+    </section>
+
     <section id="lobby" class="card" hidden>
-        <label>Tu nombre
-            <input id="name" maxlength="30" autocomplete="nickname">
-        </label>
+        <p>Hola, <strong id="player-name"></strong></p>
         <button id="create">Crear sala</button>
         <div class="join">
             <input id="code" maxlength="6" placeholder="Código de sala" autocomplete="off">
             <button id="join">Unirse</button>
         </div>
+        <button id="logout" class="secondary">Cerrar sesión</button>
     </section>
 
     <section id="game" hidden>

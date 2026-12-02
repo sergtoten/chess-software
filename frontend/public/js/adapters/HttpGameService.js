@@ -1,21 +1,23 @@
-import { GameService, GameServiceError } from "../ports/GameService.js";
+import { GameService } from "../ports/GameService.js";
+import { request } from "./httpRequest.js";
 import { toGame } from "./GameJsonMapper.js";
 
 /**
- * Adaptador real del puerto: habla con game-service por HTTP.
- * Es el único sitio del frontend que conoce rutas, métodos y parámetros.
+ * Adaptador real del puerto: habla con game-service por HTTP (a través de nginx).
+ * Es el único sitio del frontend que conoce rutas, métodos y parámetros de las partidas.
  *
- * Contrato usado (los parámetros van como formulario, application/x-www-form-urlencoded):
- *   POST /        playerId, playerName              -> crear sala
- *   PUT  /join    playerId, playerName, roomCode    -> unirse
- *   GET  /?id=    id                                -> consultar partida
- *   PUT  /        id, playerId, playerName, move[, promotion] -> mover
- *   PUT  /resign  id, playerId, playerName          -> rendirse
- * Errores: {"error": "..."} con 400, 403, 404, 409 o 422.
+ * Contrato usado (todas con Authorization: Bearer <token>; nginx comprueba la sesión
+ * y le dice a game-service quién es el jugador):
+ *   POST /                                  -> crear sala
+ *   PUT  /join    roomCode                  -> unirse
+ *   GET  /?id=                              -> consultar partida
+ *   PUT  /        id, move[, promotion]     -> mover
+ *   PUT  /resign  id                        -> rendirse
+ * Errores: {"error": "..."} con 400, 401, 403, 404, 409 o 422.
  */
 export class HttpGameService extends GameService {
     /**
-     * @param {string} baseUrl  p. ej. "http://localhost:8080"
+     * @param {string} baseUrl  p. ej. "/api"
      * @param {typeof fetch} [fetchFn]  se inyecta en los tests para no hacer red
      */
     constructor(baseUrl, fetchFn = (...args) => fetch(...args)) {
@@ -24,44 +26,29 @@ export class HttpGameService extends GameService {
         this.fetch = fetchFn;
     }
 
-    createGame(player) {
-        return this.#send("POST", "/", playerParams(player));
+    createGame(token) {
+        return this.#send(token, "POST", "/");
     }
 
-    joinGame(player, roomCode) {
-        return this.#send("PUT", "/join", { ...playerParams(player), roomCode });
+    joinGame(token, roomCode) {
+        return this.#send(token, "PUT", "/join", { roomCode });
     }
 
-    getGame(gameId) {
-        return this.#send("GET", "/?" + new URLSearchParams({ id: gameId }));
+    getGame(token, gameId) {
+        return this.#send(token, "GET", "/?" + new URLSearchParams({ id: gameId }));
     }
 
-    makeMove(player, gameId, move, promotion) {
-        const params = { id: gameId, ...playerParams(player), move };
+    makeMove(token, gameId, move, promotion) {
+        const params = { id: gameId, move };
         if (promotion) params.promotion = promotion;
-        return this.#send("PUT", "/", params);
+        return this.#send(token, "PUT", "/", params);
     }
 
-    resign(player, gameId) {
-        return this.#send("PUT", "/resign", { id: gameId, ...playerParams(player) });
+    resign(token, gameId) {
+        return this.#send(token, "PUT", "/resign", { id: gameId });
     }
 
-    async #send(method, path, params) {
-        let response;
-        try {
-            response = await this.fetch(this.baseUrl + path, {
-                method,
-                body: params ? new URLSearchParams(params) : undefined,
-            });
-        } catch {
-            throw new GameServiceError(0, "No se puede conectar con el servidor");
-        }
-        const body = await response.json().catch(() => ({}));
-        if (!response.ok) throw new GameServiceError(response.status, body.error ?? "Error " + response.status);
-        return toGame(body);
+    async #send(token, method, path, params) {
+        return toGame(await request(this.fetch, this.baseUrl + path, { method, params, token }));
     }
-}
-
-function playerParams(player) {
-    return { playerId: player.id, playerName: player.name };
 }

@@ -12,6 +12,7 @@ import software.ulpgc.chess.application.usecases.LogoutUseCase;
 import software.ulpgc.chess.application.usecases.VerifySessionUseCase;
 import software.ulpgc.chess.infrastructure.adapters.JavalinBearerInput;
 import software.ulpgc.chess.infrastructure.adapters.JavalinFormInput;
+import software.ulpgc.chess.infrastructure.adapters.JavalinSessionHeaders;
 import software.ulpgc.chess.infrastructure.adapters.persistence.MySqlCredentialStore;
 import software.ulpgc.chess.infrastructure.adapters.persistence.MySqlSessionStore;
 import software.ulpgc.chess.infrastructure.adapters.persistence.MySqlUserDirectory;
@@ -42,15 +43,19 @@ public class Main {
         Javalin.create(config -> {
             config.routes.post("/login", c -> execute(c, login, new JavalinFormInput(c)));
             config.routes.post("/logout", c -> execute(c, logout, new JavalinBearerInput(c)));
-            config.routes.get("/session", c -> execute(c, verify, new JavalinBearerInput(c)));
+            config.routes.get("/session", c -> {
+                UseCase.Output output = execute(c, verify, new JavalinBearerInput(c));
+                if (output.status() == 200) JavalinSessionHeaders.add(c, output.result());
+            });
         }).start(port);
     }
 
-    private static void execute(Context context, UseCase operation, UseCase.Input input) {
+    private static UseCase.Output execute(Context context, UseCase operation, UseCase.Input input) {
         UseCase.Output output = operation.execute(input);
         context.contentType("application/json");
         context.result(output.result());
         context.status(output.status());
+        return output;
     }
 
     private static String envOrDefault(String name, String defaultValue) {

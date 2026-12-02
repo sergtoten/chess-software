@@ -1,30 +1,40 @@
-// Casos de uso del frontend probados con el doble (FakeGameService) en lugar del adaptador HTTP:
-// demuestra que el adaptador de comunicación se sustituye sin tocar los casos de uso.
+// Casos de uso del frontend probados con los dobles (FakeAuthService + FakeGameService) en lugar
+// de los adaptadores HTTP: demuestra que el adaptador de comunicación se sustituye sin tocar los casos de uso.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { FakeAuthService } from "../public/js/adapters/FakeAuthService.js";
 import { FakeGameService } from "../public/js/adapters/FakeGameService.js";
 import { GameSession } from "../public/js/application/GameSession.js";
+import { Login, Register } from "../public/js/application/authUsecases.js";
 import { CreateRoom, JoinRoom, MakeMove, RefreshGame, Resign } from "../public/js/application/usecases.js";
 
-const ANA = { id: "p1", name: "" };
-const BEA = { id: "p2", name: "" };
+const PASSWORD = "12345678";
 
-// Dos pestañas (dos sesiones) contra el mismo servicio.
+// Una pestaña con sesión abierta (cuenta nueva) contra los dobles compartidos.
+async function loggedIn(auth, username) {
+    const session = new GameSession();
+    await new Register(auth, session).execute(username, PASSWORD);
+    return session;
+}
+
+// Dos pestañas (dos cuentas) en la misma partida.
 async function ongoingGame() {
-    const service = new FakeGameService();
-    const white = new GameSession(ANA);
-    const black = new GameSession(BEA);
-    const created = await new CreateRoom(service, white).execute("  Ana ");
-    await new JoinRoom(service, black).execute("Bea", created.roomCode.toLowerCase());
+    const auth = new FakeAuthService();
+    const service = new FakeGameService(auth);
+    const white = await loggedIn(auth, "ana");
+    const black = await loggedIn(auth, "bea");
+    const created = await new CreateRoom(service, white).execute();
+    await new JoinRoom(service, black).execute(created.roomCode.toLowerCase());
     await new RefreshGame(service, white).execute();
     return { service, white, black };
 }
 
-test("crear sala deja la partida en espera con el creador y su nombre sin espacios", async () => {
-    const session = new GameSession(ANA);
-    const game = await new CreateRoom(new FakeGameService(), session).execute("  Ana ");
+test("crear sala deja la partida en espera con el creador (el de la sesión)", async () => {
+    const auth = new FakeAuthService();
+    const session = await loggedIn(auth, "ana");
+    const game = await new CreateRoom(new FakeGameService(auth), session).execute();
     assert.equal(game.status, "Waiting");
-    assert.equal(session.player.name, "Ana");
+    assert.equal(game.white.name, "ana");
     assert.equal(session.myColor(), "white");
     assert.equal(session.isInProgress(), false);
 });
@@ -38,8 +48,9 @@ test("unirse con el código (en minúsculas) empieza la partida para los dos", a
 });
 
 test("unirse a un código inexistente propaga el 404 y no cambia la sesión", async () => {
-    const session = new GameSession(BEA);
-    await assert.rejects(new JoinRoom(new FakeGameService(), session).execute("Bea", "NOPE22"),
+    const auth = new FakeAuthService();
+    const session = await loggedIn(auth, "bea");
+    await assert.rejects(new JoinRoom(new FakeGameService(auth), session).execute("NOPE22"),
         { status: 404, message: "room not found" });
     assert.equal(session.game, null);
 });
@@ -75,4 +86,13 @@ test("rendirse termina la partida con victoria del rival", async () => {
     assert.equal(game.status, "Resigned");
     assert.equal(game.result, "WhiteWins");
     assert.equal(black.isFinished(), true);
+});
+
+test("login deja en la sesión el token y el jugador", async () => {
+    const auth = new FakeAuthService();
+    await auth.register("ana", PASSWORD);
+    const session = new GameSession();
+    const player = await new Login(auth, session).execute(" ana ", PASSWORD);
+    assert.equal(player.name, "ana");
+    assert.equal(session.isLoggedIn(), true);
 });

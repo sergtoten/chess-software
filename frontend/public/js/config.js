@@ -1,5 +1,5 @@
-// Dirección de game-service. Ni la UI ni los casos de uso la conocen: solo HttpGameService.
-//  - Con Docker: nginx sirve la web y reenvía /api/... a game-service (mismo origen, sin CORS).
-//  - En desarrollo sin Docker (python -m http.server 5500): se llama directo a game-service,
-//    arrancado con CORS_ORIGIN=http://localhost:5500.
-export const API_URL = location.port === "5500" ? "http://localhost:8080" : "/api";
+// Dirección del backend. Ni la UI ni los casos de uso la conocen: solo los adaptadores HTTP.
+// nginx sirve la web y reenvía /api/... a cada servicio (mismo origen, sin CORS), y comprueba
+// la sesión antes de dejar pasar a game-service. Sin nginx (Docker) no hay login, así que
+// ya no se puede jugar llamando directamente a game-service.
+export const API_URL = "/api";

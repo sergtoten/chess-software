@@ -25,8 +25,11 @@ h2 { font-size: 1rem; margin: 16px 0 6px; }
     box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
 }
 
-#lobby { max-width: 360px; margin: 48px auto 0; display: grid; gap: 12px; }
-#lobby label { display: grid; gap: 4px; }
+#lobby, #auth { max-width: 360px; margin: 48px auto 0; }
+#lobby, #auth form { display: grid; gap: 12px; }
+#lobby p { margin: 0; }
+#auth label { display: grid; gap: 4px; }
+.hint { margin: 0; font-size: 0.85rem; }
 .join { display: flex; gap: 8px; }
 .join input { flex: 1; text-transform: uppercase; }
 

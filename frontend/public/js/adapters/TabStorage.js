@@ -1,27 +1,23 @@
-// Recuerda, por pestaña (sessionStorage), quién soy y en qué partida estoy.
-// Por pestaña y no localStorage: así dos pestañas del mismo navegador son dos jugadores distintos.
-// Mientras no haya login, el playerId es un UUID generado aquí (límite conocido: lo envía el cliente).
+// Recuerda, por pestaña (sessionStorage), el token de sesión y en qué partida estoy.
+// Por pestaña y no localStorage: así en dos pestañas del mismo navegador se puede entrar
+// con dos cuentas distintas (dos jugadores). Al cerrar la pestaña se olvida el token.
 
-const PLAYER = "chess.player";
+const TOKEN = "chess.token";
 const GAME = "chess.gameId";
 
 export class TabStorage {
     constructor(storage = sessionStorage) { this.storage = storage; }
 
-    loadPlayer() {
-        const saved = this.storage.getItem(PLAYER);
-        if (saved) return JSON.parse(saved);
-        const player = { id: crypto.randomUUID(), name: "" };
-        this.savePlayer(player);
-        return player;
-    }
+    loadToken() { return this.storage.getItem(TOKEN); }
 
-    savePlayer(player) { this.storage.setItem(PLAYER, JSON.stringify(player)); }
+    saveToken(token) { this.#save(TOKEN, token); }
 
     loadGameId() { return this.storage.getItem(GAME); }
 
-    saveGameId(gameId) {
-        if (gameId) this.storage.setItem(GAME, gameId);
-        else this.storage.removeItem(GAME);
+    saveGameId(gameId) { this.#save(GAME, gameId); }
+
+    #save(key, value) {
+        if (value) this.storage.setItem(key, value);
+        else this.storage.removeItem(key);
     }
 }

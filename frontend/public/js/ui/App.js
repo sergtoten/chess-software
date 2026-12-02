@@ -1,12 +1,18 @@
 import { BoardView } from "./BoardView.js";
+import { Login, Logout, Register, RestoreSession } from "../application/authUsecases.js";
 import { CreateRoom, JoinRoom, MakeMove, RefreshGame, Resign } from "../application/usecases.js";
 
 const POLL_MS = 1500;
 const COLOR_NAMES = { white: "blancas", black: "negras" };
+const SESSION_EXPIRED = "Tu sesión ha caducado. Vuelve a entrar.";
 
 // Mensajes del backend (en inglés, ver docs del contrato) traducidos para el usuario.
 const ERROR_TEXTS = {
-    "missing or malformed playerId or playerName": "Nombre no válido (máximo 30 caracteres).",
+    "missing or malformed username": "Usuario no válido: de 3 a 30 letras, números, _ . o -.",
+    "missing or malformed password": "La contraseña debe tener de 8 a 72 caracteres.",
+    "username already exists": "Ese nombre de usuario ya existe.",
+    "missing username or password": "Escribe usuario y contraseña.",
+    "invalid username or password": "Usuario o contraseña incorrectos.",
     "missing or malformed roomCode": "El código de sala no es válido.",
     "room not found": "No existe ninguna sala con ese código.",
     "game not found": "La partida ya no existe.",
@@ -20,22 +26,28 @@ const ERROR_TEXTS = {
 
 /**
  * Adaptador de entrada: traduce clics y formularios a casos de uso y pinta el resultado.
- * Solo habla con el puerto a través de los casos de uso; nunca hace fetch.
+ * Solo habla con los puertos a través de los casos de uso; nunca hace fetch.
+ * Tres pantallas: acceso (login/registro) → lobby (crear/unirse) → partida.
  */
 export class App {
     /**
-     * @param {import("../ports/GameService.js").GameService} service
+     * @param {import("../ports/AuthService.js").AuthService} auth
+     * @param {import("../ports/GameService.js").GameService} games
      * @param {import("../application/GameSession.js").GameSession} session
      * @param {import("../adapters/TabStorage.js").TabStorage} storage
      */
-    constructor(service, session, storage) {
+    constructor(auth, games, session, storage) {
         this.session = session;
         this.storage = storage;
-        this.createRoom = new CreateRoom(service, session);
-        this.joinRoom = new JoinRoom(service, session);
-        this.refreshGame = new RefreshGame(service, session);
-        this.makeMove = new MakeMove(service, session);
-        this.resign = new Resign(service, session);
+        this.login = new Login(auth, session);
+        this.register = new Register(auth, session);
+        this.restoreSession = new RestoreSession(auth, session);
+        this.logout = new Logout(auth, session);
+        this.createRoom = new CreateRoom(games, session);
+        this.joinRoom = new JoinRoom(games, session);
+        this.refreshGame = new RefreshGame(games, session);
+        this.makeMove = new MakeMove(games, session);
+        this.resign = new Resign(games, session);
         this.selected = null;
         this.pollTimer = null;
 
@@ -44,24 +56,80 @@ export class App {
     }
 
     async start() {
-        this.$("name").value = this.session.player.name;
-        this.$("create").addEventListener("click", () => this.#enterWith(() => this.createRoom.execute(this.#name())));
-        this.$("join").addEventListener("click", () => this.#enterWith(() => this.joinRoom.execute(this.#name(), this.#code())));
+        this.$("auth-form").addEventListener("submit", event => {
+            event.preventDefault();
+            this.#authWith(() => this.login.execute(...this.#credentials()));
+        });
+        this.$("register").addEventListener("click", () =>
+            this.#authWith(() => this.register.execute(...this.#credentials())));
+        this.$("logout").addEventListener("click", () => this.#onLogout());
+        this.$("create").addEventListener("click", () => this.#enterWith(() => this.createRoom.execute()));
+        this.$("join").addEventListener("click", () => this.#enterWith(() => this.joinRoom.execute(this.#code())));
         this.$("resign").addEventListener("click", () => this.#onResign());
         this.$("leave").addEventListener("click", () => this.#leave());
 
-        const gameId = this.storage.loadGameId();   // al recargar la pestaña, vuelve a su partida
+        // Al recargar la pestaña: si hay token, se comprueba y se vuelve al lobby o a la partida.
+        const token = this.storage.loadToken();
+        if (!token) return this.#showAuth();
+        try {
+            await this.restoreSession.execute(token);
+        } catch (error) {
+            if (error.status === 401) return this.#handleError(error);
+            this.#showAuth();                     // p. ej. sin conexión: se ve el motivo y se puede reintentar
+            return this.#showError(error);
+        }
+        const gameId = this.storage.loadGameId();
         if (gameId) await this.#enterWith(() => this.refreshGame.execute(gameId));
         else this.#showLobby();
     }
 
-    // --- lobby ---
+    // --- acceso ---
 
-    #name() {
-        const name = this.$("name").value.trim();
-        if (!name) throw new Error("Escribe tu nombre");
-        return name;
+    #credentials() {
+        const username = this.$("username").value.trim();
+        const password = this.$("password").value;
+        if (!username || !password) throw new Error("Escribe usuario y contraseña.");
+        return [username, password];
     }
+
+    async #authWith(action) {
+        try {
+            await action();
+        } catch (error) {
+            return this.#showError(error);
+        }
+        this.storage.saveToken(this.session.token);
+        this.$("password").value = "";
+        this.#showError(null);
+        this.#showLobby();
+    }
+
+    async #onLogout() {
+        try {
+            await this.logout.execute();
+        } catch {
+            // aunque el backend no responda, la pestaña ya ha olvidado la sesión
+        }
+        this.#forgetSession();
+        this.#showError(null);
+        this.#showAuth();
+    }
+
+    #showAuth() {
+        this.#stopPolling();
+        this.$("auth").hidden = false;
+        this.$("lobby").hidden = true;
+        this.$("game").hidden = true;
+        this.$("username").focus();
+    }
+
+    #forgetSession() {
+        this.session.clear();
+        this.storage.saveToken(null);
+        this.storage.saveGameId(null);
+    }
+
+    // --- lobby ---
 
     #code() {
         const code = this.$("code").value.trim();
@@ -75,9 +143,8 @@ export class App {
         } catch (error) {
             this.storage.saveGameId(null);
             this.#showLobby();
-            return this.#showError(error);
+            return this.#handleError(error);
         }
-        this.storage.savePlayer(this.session.player);
         this.storage.saveGameId(this.session.game.id);
         this.#showError(null);
         this.#showGame();
@@ -85,6 +152,8 @@ export class App {
 
     #showLobby() {
         this.#stopPolling();
+        this.$("player-name").textContent = this.session.player.name;
+        this.$("auth").hidden = true;
         this.$("lobby").hidden = false;
         this.$("game").hidden = true;
     }
@@ -92,6 +161,7 @@ export class App {
     // --- partida ---
 
     #showGame() {
+        this.$("auth").hidden = true;
         this.$("lobby").hidden = true;
         this.$("game").hidden = false;
         this.selected = null;
@@ -145,6 +215,7 @@ export class App {
             await action();
             this.#showError(null);
         } catch (error) {
+            if (error.status === 401) return this.#handleError(error);
             this.#showError(error);
         }
         this.#render();
@@ -161,6 +232,7 @@ export class App {
                 await this.refreshGame.execute();
                 if (JSON.stringify(this.session.game) !== before) this.#render();
             } catch (error) {
+                if (error.status === 401) return this.#handleError(error);
                 this.#showError(error);
             }
             this.pollTimer = setTimeout(tick, POLL_MS);
@@ -171,6 +243,20 @@ export class App {
     #stopPolling() {
         clearTimeout(this.pollTimer);
         this.pollTimer = null;
+    }
+
+    // --- errores ---
+
+    /** 401 = la sesión ya no vale (caducada, cerrada en otro sitio...): vuelta a la pantalla de acceso. */
+    #handleError(error) {
+        if (error.status !== 401) return this.#showError(error);
+        this.#forgetSession();
+        this.#showAuth();
+        this.$("error").textContent = SESSION_EXPIRED;
+    }
+
+    #showError(error) {
+        this.$("error").textContent = error ? (ERROR_TEXTS[error.message] ?? error.message) : "";
     }
 
     // --- pintar ---
@@ -216,9 +302,5 @@ export class App {
             item.textContent = moves[i] + (moves[i + 1] ? "  " + moves[i + 1] : "");
             list.append(item);
         }
-    }
-
-    #showError(error) {
-        this.$("error").textContent = error ? (ERROR_TEXTS[error.message] ?? error.message) : "";
     }
 }
