@@ -5,6 +5,7 @@ import io.javalin.http.Context;
 import software.ulpgc.chess.application.UseCase;
 import software.ulpgc.chess.application.ports.persistence.CredentialStore;
 import software.ulpgc.chess.application.ports.persistence.SessionStore;
+import software.ulpgc.chess.application.ports.persistence.UserDirectory;
 import software.ulpgc.chess.application.ports.system.Clock;
 import software.ulpgc.chess.application.usecases.LoginUseCase;
 import software.ulpgc.chess.application.usecases.LogoutUseCase;
@@ -13,6 +14,7 @@ import software.ulpgc.chess.infrastructure.adapters.JavalinBearerInput;
 import software.ulpgc.chess.infrastructure.adapters.JavalinFormInput;
 import software.ulpgc.chess.infrastructure.adapters.persistence.MySqlCredentialStore;
 import software.ulpgc.chess.infrastructure.adapters.persistence.MySqlSessionStore;
+import software.ulpgc.chess.infrastructure.adapters.persistence.MySqlUserDirectory;
 import software.ulpgc.chess.infrastructure.adapters.security.BCryptPasswordVerifier;
 import software.ulpgc.chess.infrastructure.adapters.security.SecureRandomTokenGenerator;
 import software.ulpgc.chess.infrastructure.adapters.system.SystemClock;
@@ -29,12 +31,13 @@ public class Main {
 
         CredentialStore credentials = MySqlCredentialStore.createWith(url, dbUser, dbPassword);
         SessionStore sessions = MySqlSessionStore.createWith(url, dbUser, dbPassword);
+        UserDirectory directory = MySqlUserDirectory.createWith(url, dbUser, dbPassword);
         Clock clock = new SystemClock();
 
         UseCase login = new LoginUseCase(credentials, new BCryptPasswordVerifier(),
                 new SecureRandomTokenGenerator(), sessions, clock);
         UseCase logout = new LogoutUseCase(sessions);
-        UseCase verify = new VerifySessionUseCase(sessions, clock);
+        UseCase verify = new VerifySessionUseCase(sessions, clock, directory);
 
         Javalin.create(config -> {
             config.routes.post("/login", c -> execute(c, login, new JavalinFormInput(c)));

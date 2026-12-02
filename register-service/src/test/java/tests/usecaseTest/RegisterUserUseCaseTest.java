@@ -92,6 +92,29 @@ class RegisterUserUseCaseTest {
     }
 
     @Test
+    @DisplayName("Username de 2 caracteres: 400; de 3: 201")
+    void usernameMinimumLength() {
+        assertThat(register("an", PASSWORD).status()).isEqualTo(400);
+        assertThat(register("ana", PASSWORD).status()).isEqualTo(201);
+    }
+
+    @Test
+    @DisplayName("Username con letras, números, '_', '.' y '-': 201")
+    void usernameAllowedCharacters() {
+        assertThat(register("Ana_Lopez.99-x", PASSWORD).status()).isEqualTo(201);
+    }
+
+    @Test
+    @DisplayName("Username con espacio, comilla, salto de línea o no ASCII: 400 y no guarda nada")
+    void usernameForbiddenCharacters() {
+        assertThat(register("ana lopez", PASSWORD).status()).isEqualTo(400);
+        assertThat(register("ana\"x", PASSWORD).status()).isEqualTo(400);
+        assertThat(register("ana\nx", PASSWORD).status()).isEqualTo(400);
+        assertThat(register("añadido", PASSWORD).status()).isEqualTo(400);
+        assertThat(store.size()).isZero();
+    }
+
+    @Test
     @DisplayName("Sin password: 400 y no guarda nada")
     void missingPassword() {
         UseCase.Output output = register("ana", null);
@@ -105,6 +128,21 @@ class RegisterUserUseCaseTest {
     void passwordMinimumLength() {
         assertThat(register("ana", "1234567").status()).isEqualTo(400);
         assertThat(register("ana", "12345678").status()).isEqualTo(201);
+    }
+
+    @Test
+    @DisplayName("Password de solo espacios (8): 400, porque el login la rechazaría")
+    void blankPassword() {
+        UseCase.Output output = register("ana", " ".repeat(8));
+
+        assertThat(output.status()).isEqualTo(400);
+        assertThat(store.size()).isZero();
+    }
+
+    @Test
+    @DisplayName("Password con espacios dentro: 201")
+    void passwordWithInnerSpaces() {
+        assertThat(register("ana", "mi clave segura").status()).isEqualTo(201);
     }
 
     @Test

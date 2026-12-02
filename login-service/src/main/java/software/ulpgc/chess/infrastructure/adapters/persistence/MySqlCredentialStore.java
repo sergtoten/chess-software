@@ -9,7 +9,6 @@ import java.util.Optional;
 
 public class MySqlCredentialStore implements CredentialStore {
 
-    private final Connection connection;
     private final PreparedStatement byUsername;
 
 
@@ -17,7 +16,6 @@ public class MySqlCredentialStore implements CredentialStore {
     SELECT u.id, c.password_hash FROM users u JOIN credentials c ON c.user_id = u.id WHERE u.username = ?
     """;
     private MySqlCredentialStore(Connection connection) throws SQLException {
-        this.connection = connection;
         this.byUsername = connection.prepareStatement(SELECT_CREDENTIAL_BY_USERNAME);
     }
 

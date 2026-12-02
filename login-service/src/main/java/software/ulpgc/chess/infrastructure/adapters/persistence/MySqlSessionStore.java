@@ -8,7 +8,6 @@ import java.util.Optional;
 
 public class MySqlSessionStore implements SessionStore {
 
-    private final Connection connection;
     private final PreparedStatement insert;
     private final PreparedStatement find;
     private final PreparedStatement delete;
@@ -18,7 +17,6 @@ public class MySqlSessionStore implements SessionStore {
     private static final String DELETE_SESSION = "DELETE FROM sessions WHERE token = ?";
 
     private MySqlSessionStore(Connection connection) throws SQLException {
-        this.connection = connection;
         this.insert = connection.prepareStatement(ADD_SESSION);
         this.delete = connection.prepareStatement(DELETE_SESSION);
         this.find = connection.prepareStatement(FIND_SESSION);

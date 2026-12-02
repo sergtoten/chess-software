@@ -33,7 +33,7 @@ public class RegisterUserUseCase implements UseCase {
         String username = input.get(USERNAME);
         String password = input.get(PASSWORD);
         if (!isValidUsername(username)) return UseCaseOutput.error(400, "missing or malformed username");
-        if (!isValidPassword(password)) return UseCaseOutput.error(400, "password must have 8 to 72 bytes");
+        if (!isValidPassword(password)) return UseCaseOutput.error(400, "missing or malformed password");
         User user = new User(UUID.randomUUID().toString(), username, clock.now());
         if (!userStore.save(user, passwordHasher.hash(password))) return UseCaseOutput.error(409, "username already exists");
         return UseCaseOutput.json(201, "{\"id\":\"" + user.id() + "\"}");

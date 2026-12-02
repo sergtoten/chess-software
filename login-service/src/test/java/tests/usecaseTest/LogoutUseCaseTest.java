@@ -104,7 +104,9 @@ class LogoutUseCaseTest {
     @Test
     @DisplayName("Tras el logout, verificar ese token da 401")
     void tokenIsInvalidAfterLogout() {
-        VerifySessionUseCase verify = new VerifySessionUseCase(sessions, () -> LOGIN_TIME);
+        InMemoryUserDirectory users = new InMemoryUserDirectory();
+        users.add(USER_ID, "ana");
+        VerifySessionUseCase verify = new VerifySessionUseCase(sessions, () -> LOGIN_TIME, users);
         assertThat(verify.execute(tokenInput(TOKEN)).status()).isEqualTo(200);
 
         logout(TOKEN);

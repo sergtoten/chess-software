@@ -24,11 +24,13 @@ class VerifySessionUseCaseTest {
     private static final Session SESSION = Session.start(TOKEN, USER_ID, LOGIN_TIME);
 
     private final InMemorySessionStore sessions = new InMemorySessionStore();
+    private final InMemoryUserDirectory users = new InMemoryUserDirectory();
     private final AtomicReference<Instant> now = new AtomicReference<>(LOGIN_TIME);
-    private final VerifySessionUseCase useCase = new VerifySessionUseCase(sessions, now::get);
+    private final VerifySessionUseCase useCase = new VerifySessionUseCase(sessions, now::get, users);
 
     @BeforeEach
     void loggedIn() {
+        users.add(USER_ID, "ana");
         sessions.save(SESSION);
     }
 
@@ -43,12 +45,24 @@ class VerifySessionUseCaseTest {
     }
 
     @Test
-    @DisplayName("Sesión vigente: 200 con el userId")
+    @DisplayName("Sesión vigente: 200 con el userId y el username")
     void validSession() {
         UseCase.Output output = verify(TOKEN);
 
         assertThat(output.status()).isEqualTo(200);
-        assertThat(body(output)).isEqualTo("{\"userId\":\"u1\"}");
+        assertThat(body(output)).isEqualTo("{\"userId\":\"u1\",\"username\":\"ana\"}");
+    }
+
+    @Test
+    @DisplayName("Sesión vigente pero el usuario no está en el directorio: 401 con el mismo cuerpo")
+    void userWithoutUsername() {
+        sessions.save(Session.start("token-huerfano", "u-desconocido", LOGIN_TIME));
+
+        UseCase.Output orphan = verify("token-huerfano");
+        UseCase.Output unknown = verify("token-inventado");
+
+        assertThat(orphan.status()).isEqualTo(401);
+        assertThat(body(orphan)).isEqualTo(body(unknown));
     }
 
     @Test
