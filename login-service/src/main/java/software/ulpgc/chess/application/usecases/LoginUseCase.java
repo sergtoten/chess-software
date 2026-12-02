@@ -45,6 +45,7 @@ public class LoginUseCase implements UseCase {
         Optional<StoredCredentials> stored = credentialStore.findByUsername(username);
         if (!passwordMatches(password, stored)) return UseCaseOutput.error(401, INVALID_CREDENTIALS);
 
+        // Seguro: passwordMatches solo devuelve true si stored está presente.
         Session session = Session.start(tokenGenerator.generate(), stored.get().userId(), clock.now());
         sessionStore.save(session);
         return UseCaseOutput.json(200, "{\"token\":\"" + session.token() + "\",\"userId\":\"" + session.userId() + "\"}");

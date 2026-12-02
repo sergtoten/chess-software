@@ -51,8 +51,9 @@ public class UpdateGameUseCase implements UseCase {
         if (!isInProgress(game.status())) return UseCaseOutput.error(409, "game is not in progress");
         Optional<Color> color = game.colorOf(player.get().id());
         if (color.isEmpty()) return UseCaseOutput.error(403, "not a player of this game");
-        if (color.get() != game.position().turn()) return UseCaseOutput.error(409, "not your turn");
-        Optional<Game> moved = play(game, color.get(), request.get());
+        Color mover = color.get();
+        if (mover != game.position().turn()) return UseCaseOutput.error(409, "not your turn");
+        Optional<Game> moved = play(game, mover, request.get());
         if (moved.isEmpty()) return UseCaseOutput.error(422, "illegal move");
         return GameSaver.saveAndRespond(store, serializer, moved.get());
     }
@@ -73,7 +74,8 @@ public class UpdateGameUseCase implements UseCase {
         Optional<Piece> promotion = request.promotionKind().map(kind -> Piece.valueOf(color.name() + kind));
         Optional<Position> next = nextPosition(game.position(), request.move(), promotion);
         if (next.isEmpty()) return Optional.empty();
-        GameStatus status = rules.statusOf(next.get().board(), next.get().turn(), next.get().state());
-        return Optional.of(game.withMove(request.move(), next.get(), status, clock.now(), promotion));
+        Position nextPosition = next.get();
+        GameStatus status = rules.statusOf(nextPosition.board(), nextPosition.turn(), nextPosition.state());
+        return Optional.of(game.withMove(request.move(), nextPosition, status, clock.now(), promotion));
     }
 }

@@ -3,8 +3,6 @@ package software.ulpgc.chess.infrastructure.adapters;
 import io.javalin.http.Context;
 import software.ulpgc.chess.application.UseCase;
 
-// Lee el token de la cabecera estándar "Authorization: Bearer <token>".
-// Sirve para GET (sin cuerpo) sin poner el token en la URL.
 public class JavalinBearerInput implements UseCase.Input {
     private static final String TOKEN = "token";
     private static final String PREFIX = "Bearer ";

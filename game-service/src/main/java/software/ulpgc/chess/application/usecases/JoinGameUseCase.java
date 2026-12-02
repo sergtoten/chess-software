@@ -40,7 +40,8 @@ public class JoinGameUseCase implements UseCase {
         if (stored.isEmpty()) return UseCaseOutput.error(404, "game not found");
         Game game = deserializer.deserialize(stored.get());
         if (game.status() != GameStatus.Waiting) return UseCaseOutput.error(409, "game is not waiting for a player");
-        if (game.colorOf(guest.get().id()).isPresent()) return UseCaseOutput.error(409, "player is already in this game");
-        return GameSaver.saveAndRespond(store, serializer, game.join(guest.get(), clock.now()));
+        Player player = guest.get();
+        if (game.colorOf(player.id()).isPresent()) return UseCaseOutput.error(409, "player is already in this game");
+        return GameSaver.saveAndRespond(store, serializer, game.join(player, clock.now()));
     }
 }
