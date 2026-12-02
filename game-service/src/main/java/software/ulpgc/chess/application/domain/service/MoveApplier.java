@@ -8,37 +8,46 @@ import software.ulpgc.chess.application.model.position.Position;
 import software.ulpgc.chess.application.model.position.State;
 
 import java.util.EnumSet;
-import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
 public class MoveApplier {
+
+    private static final Square A1 = Square.at("a1");
+    private static final Square H1 = Square.at("h1");
+    private static final Square A8 = Square.at("a8");
+    private static final Square H8 = Square.at("h8");
 
     private final GameRules gameRules;
 
     public MoveApplier(GameRules gameRules) {
         this.gameRules = gameRules;
     }
+
     public Position applyMove(Position position, Move move) {
         return applyMove(position, move, Optional.empty());
     }
 
     public Position applyMove(Position position, Move move, Optional<Piece> promotion) {
-        Color colorTurn = position.turn();
-        Board actualBoard = position.board();
-        List<Move> legalMoves = gameRules.legalMoves(actualBoard, colorTurn, position.state());
-        if (!legalMoves.contains(move)) throw new IllegalMoveException("Movimiento ilegal");
-        State state = updateState(actualBoard, position, colorTurn, move);
-        Board movedBoard = actualBoard.move(move.from(), move.to());
-        Board finalBoard = applyPromotion(actualBoard, movedBoard, move, colorTurn, promotion);
-        return new Position(finalBoard, state);
+        Board board = position.board();
+        Color turn = position.turn();
+        if (!gameRules.legalMoves(board, turn, position.state()).contains(move)) {
+            throw new IllegalMoveException("Movimiento ilegal");
+        }
+        Piece moved = board.pieceAt(move.from());
+        Piece captured = board.pieceAt(move.to());
+        State nextState = nextState(position.state(), move, moved, captured);
+        Board nextBoard = applyPromotion(board.move(move.from(), move.to()), move, moved, promotion);
+        return new Position(nextBoard, nextState);
     }
 
-    private Board applyPromotion(Board actualBoard, Board movedBoard, Move move, Color turn, Optional<Piece> promotion) {
-        Piece sourcePiece = actualBoard.pieceAt(move.from());
-        if (!isPromotion(sourcePiece, move.to())) return movedBoard;
+    private Board applyPromotion(Board movedBoard, Move move, Piece moved, Optional<Piece> promotion) {
+        if (!isPromotion(moved, move.to())) {
+            if (promotion.isPresent()) throw new IllegalMoveException("Promoción en un movimiento que no promociona");
+            return movedBoard;
+        }
         Piece piece = promotion
-                .filter(chosen -> isValidPromotion(chosen, turn))
+                .filter(chosen -> isValidPromotion(chosen, moved.color()))
                 .orElseThrow(() -> new IllegalMoveException("Promoción inválida"));
         return movedBoard.promote(move.to(), piece);
     }
@@ -51,42 +60,38 @@ public class MoveApplier {
     private boolean isValidPromotion(Piece piece, Color turn) {
         return piece.color() == turn && !piece.isPawn() && !piece.isKing();
     }
-    private State updateState(Board actualBoard, Position position, Color turn, Move move) {
-        int fullMoveNumber = position.state().fullMoveNumber();
-        if (turn == Color.Black) fullMoveNumber++;
-        int halfMoveClock = updateHalfMove(actualBoard, position, move);
-        Set<CastlingRight> castling = castlingRight(actualBoard, move, turn, position);
-        return new State(turn.oppositeColor(), castling, Optional.empty(), halfMoveClock, fullMoveNumber);
-    }
-    private Set<CastlingRight> castlingRight(Board actualBoard, Move move, Color turn, Position position) {
-        Piece sourcePiece = actualBoard.pieceAt(move.from());
-        Set<CastlingRight> castling = EnumSet.noneOf(CastlingRight.class);
-        castling.addAll(position.state().castlings());
-        if (sourcePiece.isKing()) {
-            if (turn == Color.White) {
-                castling.remove(CastlingRight.WhiteShort);
-                castling.remove(CastlingRight.WhiteLong);
-            } else {
-                castling.remove(CastlingRight.BlackShort);
-                castling.remove(CastlingRight.BlackLong);
-            }
-        }
-        removeIfCorner(castling, move.from());
-        removeIfCorner(castling, move.to());
-        return castling;
-    }
-    private void removeIfCorner(Set<CastlingRight> castling, Square square) {
-        if (square.equals(Square.at("a1"))) castling.remove(CastlingRight.WhiteLong);
-        if (square.equals(Square.at("h1"))) castling.remove(CastlingRight.WhiteShort);
-        if (square.equals(Square.at("a8"))) castling.remove(CastlingRight.BlackLong);
-        if (square.equals(Square.at("h8"))) castling.remove(CastlingRight.BlackShort);
-    }
-    private int updateHalfMove(Board actualBoard, Position position, Move move) {
-        Piece sourcePiece = actualBoard.pieceAt(move.from());
-        Piece destinationPiece = actualBoard.pieceAt(move.to());
 
-        if (sourcePiece.isPawn()) return 0;
-        else if (destinationPiece != null) return 0;
-        return position.state().halfMoveClock() + 1;
+    private State nextState(State current, Move move, Piece moved, Piece captured) {
+        Color turn = current.turn();
+        int fullMoveNumber = turn == Color.Black ? current.fullMoveNumber() + 1 : current.fullMoveNumber();
+        int halfMoveClock = moved.isPawn() || captured != null ? 0 : current.halfMoveClock() + 1;
+        Set<CastlingRight> castlings = castlingsAfter(current.castlings(), move, moved);
+        return new State(turn.oppositeColor(), castlings, Optional.empty(), halfMoveClock, fullMoveNumber);
+    }
+
+    private Set<CastlingRight> castlingsAfter(Set<CastlingRight> current, Move move, Piece moved) {
+        Set<CastlingRight> castlings = EnumSet.noneOf(CastlingRight.class);
+        castlings.addAll(current);
+        if (moved.isKing()) removeKingCastlings(castlings, moved.color());
+        removeIfCorner(castlings, move.from());
+        removeIfCorner(castlings, move.to());
+        return castlings;
+    }
+
+    private void removeKingCastlings(Set<CastlingRight> castlings, Color color) {
+        if (color == Color.White) {
+            castlings.remove(CastlingRight.WhiteShort);
+            castlings.remove(CastlingRight.WhiteLong);
+        } else {
+            castlings.remove(CastlingRight.BlackShort);
+            castlings.remove(CastlingRight.BlackLong);
+        }
+    }
+
+    private void removeIfCorner(Set<CastlingRight> castlings, Square square) {
+        if (square.equals(A1)) castlings.remove(CastlingRight.WhiteLong);
+        if (square.equals(H1)) castlings.remove(CastlingRight.WhiteShort);
+        if (square.equals(A8)) castlings.remove(CastlingRight.BlackLong);
+        if (square.equals(H8)) castlings.remove(CastlingRight.BlackShort);
     }
 }

@@ -8,14 +8,15 @@ import software.ulpgc.chess.application.ports.system.Clock;
 
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 public class RegisterUserUseCase implements UseCase {
 
     static final String USERNAME = "username";
     static final String PASSWORD = "password";
-    static final int MAX_USERNAME_LENGTH = 30;
     static final int MIN_PASSWORD_LENGTH = 8;
     static final int MAX_PASSWORD_BYTES = 72;
+    private static final Pattern USERNAME_PATTERN = Pattern.compile("[A-Za-z0-9_.-]{3,30}");
 
     private final PasswordHasher passwordHasher;
     private final UserStore userStore;
@@ -39,11 +40,12 @@ public class RegisterUserUseCase implements UseCase {
     }
 
     private static boolean isValidUsername(String username) {
-        return username != null && !username.isBlank() && username.length() <= MAX_USERNAME_LENGTH;
+        return username != null && USERNAME_PATTERN.matcher(username).matches();
     }
 
     private static boolean isValidPassword(String password) {
         return password != null
+                && !password.isBlank()
                 && password.length() >= MIN_PASSWORD_LENGTH
                 && password.getBytes(StandardCharsets.UTF_8).length <= MAX_PASSWORD_BYTES;
     }

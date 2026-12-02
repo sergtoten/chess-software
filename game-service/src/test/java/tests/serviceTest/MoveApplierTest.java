@@ -205,11 +205,4 @@ class MoveApplierTest {
         assertThat(applyPromoting("r3k3/1P6/8/8/8/8/8/4K3 w q - 0 1", "b7", "a8", Piece.WhiteQueen))
                 .isEqualTo("Q3k3/8/8/8/8/8/8/4K3 b - - 0 1");
     }
-
-    @Test
-    @DisplayName("Si el movimiento no es una promoción, la pieza indicada se ignora")
-    void pieceIsIgnoredWhenThereIsNoPromotion() {
-        assertThat(applyPromoting("7k/8/4P3/8/8/8/8/4K3 w - - 0 1", "e6", "e7", Piece.WhiteQueen))
-                .isEqualTo("7k/4P3/8/8/8/8/8/4K3 b - - 0 1");
-    }
 }

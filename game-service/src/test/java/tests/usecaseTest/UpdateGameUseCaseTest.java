@@ -178,6 +178,18 @@ class UpdateGameUseCaseTest {
         assertThat(storedGame()).isEqualTo(game);
     }
 
+    @Test
+    @DisplayName("Promoción en un movimiento que no promociona (e2e4 + Queen): 422 y la partida no cambia")
+    void promotionOnNormalMove() {
+        saved(ongoingGame());
+
+        UseCase.Output output = move(WHITE, "e2e4", "Queen");
+
+        assertThat(output.status()).isEqualTo(422);
+        assertThat(body(output)).contains("illegal move");
+        assertThat(storedGame()).isEqualTo(ongoingGame());
+    }
+
     // ---------- 400: entrada incompleta o mal formada ----------
 
     @Test

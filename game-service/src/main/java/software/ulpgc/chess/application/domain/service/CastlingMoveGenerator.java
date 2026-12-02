@@ -1,57 +1,48 @@
 package software.ulpgc.chess.application.domain.service;
 
 import software.ulpgc.chess.application.model.board.Board;
+import software.ulpgc.chess.application.model.board.Color;
+import software.ulpgc.chess.application.model.board.File;
+import software.ulpgc.chess.application.model.board.Piece;
+import software.ulpgc.chess.application.model.board.Rank;
+import software.ulpgc.chess.application.model.board.Square;
 import software.ulpgc.chess.application.model.position.CastlingRight;
 import software.ulpgc.chess.application.model.position.Move;
 import software.ulpgc.chess.application.model.position.State;
-import software.ulpgc.chess.application.model.board.Color;
-import software.ulpgc.chess.application.model.board.Piece;
-import software.ulpgc.chess.application.model.board.Square;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
 public class CastlingMoveGenerator {
 
-    private static final int KING_FILE = 4;
+    private record CastlingSide(CastlingRight whiteRight, CastlingRight blackRight,
+                                File rookFile, File targetFile, List<File> emptyFiles) {
 
-    private static final int SHORT_ROOK_FILE = 7;
-    private static final int SHORT_TARGET_FILE = 6;
-    private static final int[] SHORT_EMPTY_FILES = {5, 6};
+        CastlingRight rightOf(Color color) {
+            return color == Color.White ? whiteRight : blackRight;
+        }
+    }
 
-    private static final int LONG_ROOK_FILE = 0;
-    private static final int LONG_TARGET_FILE = 2;
-    private static final int[] LONG_EMPTY_FILES = {1, 2, 3};
+    private static final CastlingSide SHORT = new CastlingSide(
+            CastlingRight.WhiteShort, CastlingRight.BlackShort, File.H, File.G, List.of(File.F, File.G));
+    private static final CastlingSide LONG = new CastlingSide(
+            CastlingRight.WhiteLong, CastlingRight.BlackLong, File.A, File.C, List.of(File.B, File.C, File.D));
+    private static final List<CastlingSide> SIDES = List.of(SHORT, LONG);
 
     public List<Move> castlingMoves(Board board, Color turn, State state) {
-        int rank = turn == Color.White ? 0 : 7;
-        Square kingSquare = Square.at(KING_FILE, rank);
+        Rank rank = turn == Color.White ? Rank.R1 : Rank.R8;
+        Square kingSquare = new Square(File.E, rank);
         if (!isKingOf(board.pieceAt(kingSquare), turn)) return List.of();
-        return castlingMovesFor(board, turn, state, rank, kingSquare);
+        return SIDES.stream()
+                .filter(side -> canCastle(board, turn, rank, state.castlings(), side))
+                .map(side -> new Move(kingSquare, new Square(side.targetFile(), rank)))
+                .toList();
     }
 
-    private List<Move> castlingMovesFor(Board board, Color turn, State state, int rank, Square kingSquare) {
-        List<Move> moves = new ArrayList<>();
-        CastlingRight shortRight = turn == Color.White ? CastlingRight.WhiteShort : CastlingRight.BlackShort;
-        CastlingRight longRight = turn == Color.White ? CastlingRight.WhiteLong : CastlingRight.BlackLong;
-        if (canCastle(board, turn, rank, state.castlings(), shortRight, SHORT_ROOK_FILE, SHORT_EMPTY_FILES)) {
-            moves.add(new Move(kingSquare, Square.at(SHORT_TARGET_FILE, rank)));
-        }
-        if (canCastle(board, turn, rank, state.castlings(), longRight, LONG_ROOK_FILE, LONG_EMPTY_FILES)) {
-            moves.add(new Move(kingSquare, Square.at(LONG_TARGET_FILE, rank)));
-        }
-        return moves;
-    }
-
-    private boolean canCastle(Board board, Color turn, int rank, Set<CastlingRight> castlings,
-                              CastlingRight right, int rookFile, int[] emptyFiles) {
-        if (!castlings.contains(right)) return false;
-        if (!isRookOf(board.pieceAt(Square.at(rookFile, rank)), turn)) return false;
-        for (int file : emptyFiles) {
-            if (board.pieceAt(Square.at(file, rank)) != null) return false;
-        }
-        return true;
+    private boolean canCastle(Board board, Color turn, Rank rank, Set<CastlingRight> castlings, CastlingSide side) {
+        if (!castlings.contains(side.rightOf(turn))) return false;
+        if (!isRookOf(board.pieceAt(new Square(side.rookFile(), rank)), turn)) return false;
+        return side.emptyFiles().stream().allMatch(file -> board.pieceAt(new Square(file, rank)) == null);
     }
 
     private boolean isKingOf(Piece piece, Color color) {

@@ -117,4 +117,20 @@ class MoveApplierIllegalMoveTest {
         assertThatThrownBy(() -> applyPromoting("e7", "e8", Piece.BlackQueen))
                 .isInstanceOf(IllegalMoveException.class);
     }
+
+    @Test
+    @DisplayName("Elegir pieza en un movimiento que no promociona lanza IllegalMoveException")
+    void promotionOnNormalMoveThrows() {
+        assertThatThrownBy(() -> applier.applyMove(deserializer.deserialize(INITIAL),
+                new Move(Square.at("e2"), Square.at("e4")), Optional.of(Piece.WhiteQueen)))
+                .isInstanceOf(IllegalMoveException.class);
+    }
+
+    @Test
+    @DisplayName("Peón que avanza a la séptima (no promociona) con pieza elegida lanza IllegalMoveException")
+    void promotionOnPawnMoveBeforeLastRankThrows() {
+        assertThatThrownBy(() -> applier.applyMove(deserializer.deserialize("7k/8/4P3/8/8/8/8/4K3 w - - 0 1"),
+                new Move(Square.at("e6"), Square.at("e7")), Optional.of(Piece.WhiteQueen)))
+                .isInstanceOf(IllegalMoveException.class);
+    }
 }
