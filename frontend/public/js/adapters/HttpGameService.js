@@ -13,6 +13,7 @@ import { toGame } from "./GameJsonMapper.js";
  *   GET  /?id=                              -> consultar partida
  *   PUT  /        id, move[, promotion]     -> mover
  *   PUT  /resign  id                        -> rendirse
+ *   GET  /moves?id=                         -> movimientos legales: {"moves":["e2e4",...]}
  * Errores: {"error": "..."} con 400, 401, 403, 404, 409 o 422.
  */
 export class HttpGameService extends GameService {
@@ -46,6 +47,12 @@ export class HttpGameService extends GameService {
 
     resign(token, gameId) {
         return this.#send(token, "PUT", "/resign", { id: gameId });
+    }
+
+    async legalMoves(token, gameId) {
+        const url = this.baseUrl + "/moves?" + new URLSearchParams({ id: gameId });
+        const body = await request(this.fetch, url, { token });
+        return body.moves;
     }
 
     async #send(token, method, path, params) {

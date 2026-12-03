@@ -1,6 +1,6 @@
 import { BoardView } from "./BoardView.js";
 import { Login, Logout, Register, RestoreSession } from "../application/authUsecases.js";
-import { CreateRoom, JoinRoom, MakeMove, RefreshGame, Resign } from "../application/usecases.js";
+import { CreateRoom, JoinRoom, LoadLegalMoves, MakeMove, RefreshGame, Resign } from "../application/usecases.js";
 
 const POLL_MS = 1500;
 const COLOR_NAMES = { white: "blancas", black: "negras" };
@@ -48,6 +48,7 @@ export class App {
         this.refreshGame = new RefreshGame(games, session);
         this.makeMove = new MakeMove(games, session);
         this.resign = new Resign(games, session);
+        this.loadLegalMoves = new LoadLegalMoves(games, session);
         this.selected = null;
         this.pollTimer = null;
 
@@ -188,6 +189,10 @@ export class App {
         const from = this.selected;
         this.selected = null;
         if (from === square) return this.#render();
+        // Con las pistas cargadas, un clic fuera de ellas solo deselecciona (sin pedir al backend un 422).
+        // Si no hay pistas (doble ?fake, o aún no han llegado), decide el backend como siempre.
+        const hasHints = this.session.legalMoves.length > 0;
+        if (hasHints && !this.session.targetsFrom(from).includes(square)) return this.#render();
 
         let promotion;
         if (this.makeMove.needsPromotion(from, square)) {
@@ -264,7 +269,8 @@ export class App {
     #render() {
         const { game } = this.session;
         const me = this.session.myColor();
-        this.board.render(game, me, this.selected);
+        const targets = this.selected ? this.session.targetsFrom(this.selected) : [];
+        this.board.render(game, me, this.selected, targets);
         this.$("room-code").textContent = game.roomCode;
         this.$("white-name").textContent = game.white?.name ?? "—";
         this.$("black-name").textContent = game.black?.name ?? "—";
@@ -272,6 +278,18 @@ export class App {
         this.$("status").textContent = this.#statusText();
         this.$("resign").disabled = !this.session.isInProgress() || !me;
         this.#renderMoves(game.moves);
+        this.#refreshHints();
+    }
+
+    /** Pide las pistas si la posición ha cambiado; si llegan nuevas, vuelve a pintar. */
+    async #refreshHints() {
+        try {
+            const changed = await this.loadLegalMoves.execute();
+            if (changed && this.session.game && !this.$("game").hidden) this.#render();
+        } catch (error) {
+            if (error.status === 401) this.#handleError(error);
+            // otro fallo: sin pistas; se puede mover igual y el backend valida
+        }
     }
 
     #statusText() {

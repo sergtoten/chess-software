@@ -78,6 +78,14 @@ export class FakeGameService extends GameService {
         return structuredClone(game);
     }
 
+    /** Sin reglas de ajedrez no sabe qué es legal: devuelve [] (la UI no pinta pistas y deja mover libre). */
+    async legalMoves(token, gameId) {
+        const player = this.auth.playerOf(token);
+        const game = this.#find(gameId);
+        if (!colorOf(game, player)) throw new ServiceError(403, "not a player of this game");
+        return [];
+    }
+
     #find(gameId) {
         const game = this.#games.get(gameId);
         if (!game) throw new ServiceError(404, "game not found");

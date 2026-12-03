@@ -46,4 +46,11 @@ export class GameService {
 
     /** @param {string} token @param {string} gameId @returns {Promise<Game>} */
     resign(token, gameId) { throw new Error("not implemented"); }
+
+    /**
+     * Movimientos legales del jugador del token en la posición actual, en UCI ("e2e4").
+     * Lista vacía si no es su turno o la partida no está en curso.
+     * @param {string} token @param {string} gameId @returns {Promise<string[]>}
+     */
+    legalMoves(token, gameId) { throw new Error("not implemented"); }
 }

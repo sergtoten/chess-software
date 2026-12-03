@@ -18,8 +18,9 @@ export class BoardView {
      * @param {import("../ports/GameService.js").Game} game
      * @param {'white'|'black'|null} orientation  color que queda abajo
      * @param {string|null} selected  casilla seleccionada
+     * @param {string[]} [targets]  casillas a las que puede ir la pieza seleccionada (pistas)
      */
-    render(game, orientation, selected) {
+    render(game, orientation, selected, targets = []) {
         const files = orientation === "black" ? "hgfedcba" : "abcdefgh";
         const ranks = orientation === "black" ? "12345678" : "87654321";
         const last = game.moves.at(-1);
@@ -36,6 +37,7 @@ export class BoardView {
                 if (name === selected) cell.classList.add("selected");
 
                 const piece = game.pieces[name];
+                if (targets.includes(name)) cell.classList.add(piece ? "capture" : "hint");
                 if (piece) {
                     const glyph = document.createElement("span");
                     glyph.className = "piece " + piece.color;

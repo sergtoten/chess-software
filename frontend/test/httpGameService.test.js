@@ -52,6 +52,16 @@ test("makeMove manda move y promotion sin datos del jugador; getGame va por quer
     assert.deepEqual(game.pieces.a7, { color: "white", type: "pawn" });
 });
 
+test("legalMoves hace GET /moves?id= con Bearer y devuelve la lista de movimientos", async () => {
+    const { fn, calls } = fakeFetch(200, { moves: ["g1f3", "g1h3"] });
+    const moves = await new HttpGameService("http://api", fn).legalMoves(TOKEN, "g1");
+
+    assert.deepEqual(moves, ["g1f3", "g1h3"]);
+    assert.equal(calls[0].url, "http://api/moves?id=g1");
+    assert.equal(calls[0].method, "GET");
+    assert.deepEqual(calls[0].headers, { Authorization: "Bearer t0k3n" });
+});
+
 test("un error HTTP se convierte en ServiceError con el estado y el mensaje del backend", async () => {
     const { fn } = fakeFetch(422, { error: "illegal move" });
     await assert.rejects(new HttpGameService("http://api", fn).makeMove(TOKEN, "g1", "e2e5"),

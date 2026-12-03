@@ -10,6 +10,8 @@ export class GameSession {
         this.player = null;
         /** @type {import("../ports/GameService.js").Game | null} */
         this.game = null;
+        /** @type {string[]} mis movimientos legales en la posición actual ("e2e4"); vacío si no me toca */
+        this.legalMoves = [];
     }
 
     isLoggedIn() {
@@ -21,6 +23,12 @@ export class GameSession {
         this.token = null;
         this.player = null;
         this.game = null;
+        this.legalMoves = [];
+    }
+
+    /** @param {string} from "e2" @returns {string[]} casillas a las que puedo mover esa pieza */
+    targetsFrom(from) {
+        return this.legalMoves.filter(move => move.startsWith(from)).map(move => move.slice(2, 4));
     }
 
     /** @returns {'white'|'black'|null} mi color en la partida actual */

@@ -49,6 +49,34 @@ export class MakeMove {
     }
 }
 
+/**
+ * Pide al backend mis movimientos legales para pintar las pistas del tablero.
+ * Solo pregunta una vez por posición (el polling llama a menudo) y solo si me toca mover.
+ * Devuelve true si la lista ha cambiado (la UI vuelve a pintar).
+ */
+export class LoadLegalMoves {
+    #loadedFor = null;
+
+    constructor(service, session) { this.service = service; this.session = session; }
+
+    async execute() {
+        const { token, game } = this.session;
+        const position = [token, game.id, game.moves.length, game.status, this.session.isMyTurn()].join(":");
+        if (position === this.#loadedFor) return false;
+        this.#loadedFor = position;
+        this.session.legalMoves = [];
+        if (!this.session.isMyTurn()) return true;
+        try {
+            const moves = await this.service.legalMoves(token, game.id);
+            if (this.#loadedFor === position) this.session.legalMoves = moves; // la partida no cambió mientras tanto
+        } catch (error) {
+            this.#loadedFor = null;                                             // se reintenta en la siguiente llamada
+            throw error;
+        }
+        return true;
+    }
+}
+
 export class Resign {
     constructor(service, session) { this.service = service; this.session = session; }
 

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { FakeAuthService } from "../public/js/adapters/FakeAuthService.js";
 import { FakeGameService } from "../public/js/adapters/FakeGameService.js";
 import { GameSession } from "../public/js/application/GameSession.js";
-import { Login, Register } from "../public/js/application/authUsecases.js";
+import { Register } from "../public/js/application/authUsecases.js";
 import { CreateRoom, JoinRoom, MakeMove, RefreshGame, Resign } from "../public/js/application/usecases.js";
 
 const PASSWORD = "12345678";
@@ -88,11 +88,16 @@ test("rendirse termina la partida con victoria del rival", async () => {
     assert.equal(black.isFinished(), true);
 });
 
-test("login deja en la sesión el token y el jugador", async () => {
+test("crear sala sin haber hecho login da 401", async () => {
     const auth = new FakeAuthService();
-    await auth.register("ana", PASSWORD);
-    const session = new GameSession();
-    const player = await new Login(auth, session).execute(" ana ", PASSWORD);
-    assert.equal(player.name, "ana");
-    assert.equal(session.isLoggedIn(), true);
+    await assert.rejects(new CreateRoom(new FakeGameService(auth), new GameSession()).execute(), { status: 401 });
+});
+
+test("una tercera cuenta que no juega en la partida no puede mover: 403", async () => {
+    const { service, white } = await ongoingGame();
+    const outsider = await loggedIn(service.auth, "carla");
+    await new RefreshGame(service, outsider).execute(white.game.id);
+
+    await assert.rejects(new MakeMove(service, outsider).execute("e2", "e4"),
+        { status: 403, message: "not a player of this game" });
 });

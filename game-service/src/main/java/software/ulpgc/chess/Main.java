@@ -14,6 +14,7 @@ import software.ulpgc.chess.application.ports.deserializer.GameDeserializer;
 import software.ulpgc.chess.application.ports.persistence.GameStore;
 import software.ulpgc.chess.application.ports.persistence.RoomIndex;
 import software.ulpgc.chess.application.ports.serializer.GameSerializer;
+import software.ulpgc.chess.application.ports.serializer.MovesSerializer;
 import software.ulpgc.chess.application.usecases.*;
 import software.ulpgc.chess.infrastructure.adapters.JavalinContextInput;
 import software.ulpgc.chess.infrastructure.adapters.RandomColorPicker;
@@ -25,10 +26,7 @@ import software.ulpgc.chess.infrastructure.adapters.deserializer.FenStateDeseria
 import software.ulpgc.chess.infrastructure.adapters.deserializer.GameJsonDeserializer;
 import software.ulpgc.chess.infrastructure.adapters.persistence.FileGameStore;
 import software.ulpgc.chess.infrastructure.adapters.persistence.FileRoomIndex;
-import software.ulpgc.chess.infrastructure.adapters.serializer.FenBoardSerializer;
-import software.ulpgc.chess.infrastructure.adapters.serializer.FenPositionSerializer;
-import software.ulpgc.chess.infrastructure.adapters.serializer.FenStateSerializer;
-import software.ulpgc.chess.infrastructure.adapters.serializer.GameJsonSerializer;
+import software.ulpgc.chess.infrastructure.adapters.serializer.*;
 
 import java.io.File;
 
@@ -48,18 +46,21 @@ public class Main {
         Clock clock = new SystemClock();
         GameRules rules = new GameRules(new MoveGenerate(new PawnMoveGenerate()), new CastlingMoveGenerator());
         MoveApplier applier = new MoveApplier(rules);
+        MovesSerializer movesSerializer = new MovesJsonSerializer();
 
         UseCase retrieve = new RetrieveGameUseCase(store);
         UseCase update = new UpdateGameUseCase(store, clock, deserializer, serializer, applier, rules);
         UseCase create = new CreateGameUseCase(store, index, serializer, clock, new RandomColorPicker(), new RandomRoomCodeGenerator());
         UseCase join = new JoinGameUseCase(store, clock, index, deserializer, serializer);
         UseCase resign = new ResignGameUseCase(store, clock, deserializer, serializer);
+        UseCase legalMoves = new LegalMovesUseCase(store, movesSerializer, deserializer, rules);
 
         config.routes.get("/", c -> execute(c, retrieve));
         config.routes.put("/", c -> execute(c, update));
         config.routes.post("/", c -> execute(c, create));
         config.routes.put("/join", c -> execute(c, join));
         config.routes.put("/resign", c -> execute(c, resign));
+        config.routes.get("/moves", c -> execute(c, legalMoves));
 
         String corsOrigin = System.getenv("CORS_ORIGIN");
         if (corsOrigin != null)

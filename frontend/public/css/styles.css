@@ -76,6 +76,25 @@ button:disabled { opacity: 0.45; cursor: default; }
 .square.dark { background: var(--dark); }
 .square.last-move { box-shadow: inset 0 0 0 100px rgb(255 235 59 / 0.35); }
 .square.selected { box-shadow: inset 0 0 0 4px var(--accent); }
+.square.hint, .square.capture { cursor: pointer; }
+/* pista en casilla vacía: punto en el centro; en casilla con pieza rival: anillo */
+.square.hint::after {
+    content: "";
+    position: absolute;
+    width: 30%;
+    height: 30%;
+    border-radius: 50%;
+    background: rgb(0 0 0 / 0.22);
+    pointer-events: none;
+}
+.square.capture::after {
+    content: "";
+    position: absolute;
+    inset: 4%;
+    border-radius: 50%;
+    border: calc(var(--square) * 0.08) solid rgb(0 0 0 / 0.22);
+    pointer-events: none;
+}
 
 .piece { font-size: calc(var(--square) * 0.78); line-height: 1; }
 .piece.white { color: #fff; text-shadow: 0 0 2px #000, 0 0 1px #000; }
