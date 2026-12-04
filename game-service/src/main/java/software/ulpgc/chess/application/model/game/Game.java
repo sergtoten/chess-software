@@ -50,6 +50,11 @@ public record Game(
         return new Game(id(), roomCode(), white(), black(), position(), moves(), GameStatus.Resigned, finalResult, createdAt(), now);
     }
 
+    public Game abandon(Color loser, Instant endedAt) {
+        Optional<GameResult> finalResult = resultOf(GameStatus.Abandoned, loser);
+        return new Game(id(), roomCode(), white(), black(), position(), moves(), GameStatus.Abandoned, finalResult, createdAt(), endedAt);
+    }
+
     public Optional<Color> colorOf(String playerId) {
         if (sits(white, playerId)) return Optional.of(Color.White);
         if (sits(black, playerId)) return Optional.of(Color.Black);
@@ -62,7 +67,7 @@ public record Game(
 
     private static Optional<GameResult> resultOf(GameStatus status, Color loser) {
         return switch (status) {
-            case Resigned, Checkmate -> Optional.of(loser == Color.White ? GameResult.BlackWins : GameResult.WhiteWins);
+            case Resigned, Checkmate, Abandoned -> Optional.of(loser == Color.White ? GameResult.BlackWins : GameResult.WhiteWins);
             case Stalemate -> Optional.of(GameResult.Draw);
             default -> Optional.empty();
         };
