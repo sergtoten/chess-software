@@ -22,7 +22,7 @@
  *   pieces: Object<string, Piece>,   // casilla ("e4") -> pieza; las vacías no aparecen
  *   turn: Color,
  *   moves: string[],                 // historial en UCI: "e2e4", "e7e8q"
- *   status: 'Waiting'|'Ongoing'|'Check'|'Checkmate'|'Stalemate'|'Resigned',
+ *   status: 'Waiting'|'Ongoing'|'Check'|'Checkmate'|'Stalemate'|'Resigned'|'Abandoned',
  *   result: 'WhiteWins'|'BlackWins'|'Draw'|null
  * }} Game
  */

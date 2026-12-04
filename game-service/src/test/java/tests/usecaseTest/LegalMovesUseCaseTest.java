@@ -50,7 +50,7 @@ class LegalMovesUseCaseTest {
             new FenPositionDeserializer(new FenBoardDeserializer(), new FenStateDeserializer());
     private final GameJsonDeserializer deserializer = new GameJsonDeserializer(fen);
     private final GameRules rules = new GameRules(new MoveGenerate(new PawnMoveGenerate()), new CastlingMoveGenerator());
-    private final LegalMovesUseCase useCase = new LegalMovesUseCase(store, new MovesJsonSerializer(), deserializer, rules);
+    private final LegalMovesUseCase useCase = new LegalMovesUseCase(TestLoaders.withoutTimeout(store, () -> JOINED), new MovesJsonSerializer(), rules);
 
     private static Game waitingGame() {
         return Game.start(ID, CODE, WHITE, Color.White, CREATED);

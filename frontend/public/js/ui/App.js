@@ -299,6 +299,7 @@ export class App {
             case "Checkmate": return "Jaque mate. " + this.#resultText();
             case "Stalemate": return "Tablas por ahogado.";
             case "Resigned": return "Rendición. " + this.#resultText();
+            case "Abandoned": return "Abandono por desconexión. " + this.#resultText();
         }
         const check = game.status === "Check" ? "¡Jaque! " : "";
         return check + (this.session.isMyTurn() ? "Tu turno." : "Turno del rival.");

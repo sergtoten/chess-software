@@ -39,7 +39,7 @@ class ResignGameUseCaseTest {
             new GameJsonSerializer(new FenPositionSerializer(new FenBoardSerializer(), new FenStateSerializer()));
     private final GameJsonDeserializer deserializer =
             new GameJsonDeserializer(new FenPositionDeserializer(new FenBoardDeserializer(), new FenStateDeserializer()));
-    private final ResignGameUseCase useCase = new ResignGameUseCase(store, () -> RESIGNED, deserializer, serializer);
+    private final ResignGameUseCase useCase = new ResignGameUseCase(store, TestLoaders.withoutTimeout(store, () -> RESIGNED), () -> RESIGNED, serializer);
 
     private static Game waitingGame() {
         return Game.start(ID, CODE, WHITE, Color.White, CREATED);

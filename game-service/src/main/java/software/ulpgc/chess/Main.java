@@ -5,6 +5,7 @@ import io.javalin.config.JavalinConfig;
 import io.javalin.http.Context;
 import software.ulpgc.chess.application.UseCase;
 import software.ulpgc.chess.application.domain.service.CastlingMoveGenerator;
+import software.ulpgc.chess.application.domain.service.DisconnectionPolicy;
 import software.ulpgc.chess.application.domain.service.GameRules;
 import software.ulpgc.chess.application.domain.service.MoveApplier;
 import software.ulpgc.chess.application.domain.service.MoveGenerate;
@@ -12,6 +13,7 @@ import software.ulpgc.chess.application.domain.service.PawnMoveGenerate;
 import software.ulpgc.chess.application.ports.Clock;
 import software.ulpgc.chess.application.ports.deserializer.GameDeserializer;
 import software.ulpgc.chess.application.ports.persistence.GameStore;
+import software.ulpgc.chess.application.ports.persistence.PresenceTracker;
 import software.ulpgc.chess.application.ports.persistence.RoomIndex;
 import software.ulpgc.chess.application.ports.serializer.GameSerializer;
 import software.ulpgc.chess.application.ports.serializer.MovesSerializer;
@@ -25,10 +27,12 @@ import software.ulpgc.chess.infrastructure.adapters.deserializer.FenPositionDese
 import software.ulpgc.chess.infrastructure.adapters.deserializer.FenStateDeserializer;
 import software.ulpgc.chess.infrastructure.adapters.deserializer.GameJsonDeserializer;
 import software.ulpgc.chess.infrastructure.adapters.persistence.FileGameStore;
+import software.ulpgc.chess.infrastructure.adapters.persistence.FilePresenceTracker;
 import software.ulpgc.chess.infrastructure.adapters.persistence.FileRoomIndex;
 import software.ulpgc.chess.infrastructure.adapters.serializer.*;
 
 import java.io.File;
+import java.time.Duration;
 
 public class Main {
 
@@ -47,13 +51,16 @@ public class Main {
         GameRules rules = new GameRules(new MoveGenerate(new PawnMoveGenerate()), new CastlingMoveGenerator());
         MoveApplier applier = new MoveApplier(rules);
         MovesSerializer movesSerializer = new MovesJsonSerializer();
+        PresenceTracker presence = new FilePresenceTracker(new File(dataDir, "presence"));
+        Duration disconnectTimeout = Duration.ofSeconds(Long.parseLong(envOrDefault("DISCONNECT_TIMEOUT", "180")));
+        GameLoader loader = new GameLoader(store, deserializer, serializer, presence, new DisconnectionPolicy(disconnectTimeout), clock);
 
-        UseCase retrieve = new RetrieveGameUseCase(store);
-        UseCase update = new UpdateGameUseCase(store, clock, deserializer, serializer, applier, rules);
+        UseCase retrieve = new RetrieveGameUseCase(loader, serializer);
+        UseCase update = new UpdateGameUseCase(store, loader, clock, serializer, applier, rules);
         UseCase create = new CreateGameUseCase(store, index, serializer, clock, new RandomColorPicker(), new RandomRoomCodeGenerator());
         UseCase join = new JoinGameUseCase(store, clock, index, deserializer, serializer);
-        UseCase resign = new ResignGameUseCase(store, clock, deserializer, serializer);
-        UseCase legalMoves = new LegalMovesUseCase(store, movesSerializer, deserializer, rules);
+        UseCase resign = new ResignGameUseCase(store, loader, clock, serializer);
+        UseCase legalMoves = new LegalMovesUseCase(loader, movesSerializer, rules);
 
         config.routes.get("/", c -> execute(c, retrieve));
         config.routes.put("/", c -> execute(c, update));

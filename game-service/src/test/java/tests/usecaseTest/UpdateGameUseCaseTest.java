@@ -52,7 +52,7 @@ class UpdateGameUseCaseTest {
     private final GameJsonDeserializer deserializer = new GameJsonDeserializer(fen);
     private final GameRules rules = new GameRules(new MoveGenerate(new PawnMoveGenerate()), new CastlingMoveGenerator());
     private final UpdateGameUseCase useCase =
-            new UpdateGameUseCase(store, () -> MOVED, deserializer, serializer, new MoveApplier(rules), rules);
+            new UpdateGameUseCase(store, TestLoaders.withoutTimeout(store, () -> MOVED), () -> MOVED, serializer, new MoveApplier(rules), rules);
 
     private static Game waitingGame() {
         return Game.start(ID, CODE, WHITE, Color.White, CREATED);

@@ -6,7 +6,6 @@ import software.ulpgc.chess.application.model.game.GameStatus;
 import software.ulpgc.chess.application.model.game.Player;
 import software.ulpgc.chess.application.model.board.Color;
 import software.ulpgc.chess.application.ports.Clock;
-import software.ulpgc.chess.application.ports.deserializer.GameDeserializer;
 import software.ulpgc.chess.application.ports.persistence.GameStore;
 import software.ulpgc.chess.application.ports.serializer.GameSerializer;
 
@@ -15,13 +14,13 @@ import java.util.Optional;
 public class ResignGameUseCase implements UseCase {
 
     private final GameStore store;
+    private final GameLoader loader;
     private final Clock clock;
-    private final GameDeserializer deserializer;
     private final GameSerializer serializer;
-    public ResignGameUseCase(GameStore store, Clock clock, GameDeserializer deserializer, GameSerializer serializer) {
+    public ResignGameUseCase(GameStore store, GameLoader loader, Clock clock, GameSerializer serializer) {
         this.store = store;
+        this.loader = loader;
         this.clock = clock;
-        this.deserializer = deserializer;
         this.serializer = serializer;
     }
 
@@ -31,9 +30,9 @@ public class ResignGameUseCase implements UseCase {
         if (id.isEmpty()) return UseCaseOutput.error(400, "missing or malformed id");
         Optional<Player> player = PlayerReader.from(input);
         if (player.isEmpty()) return UseCaseOutput.error(400, "missing or malformed playerId or playerName");
-        Optional<String> stored = store.load(id.get());
-        if (stored.isEmpty()) return UseCaseOutput.error(404, "game not found");
-        Game game = deserializer.deserialize(stored.get());
+        Optional<Game> loaded = loader.load(id.get(), Optional.of(player.get().id()));
+        if (loaded.isEmpty()) return UseCaseOutput.error(404, "game not found");
+        Game game = loaded.get();
         if (!isInProgress(game.status())) return UseCaseOutput.error(409, "game is not in progress");
         Optional<Color> loser = game.colorOf(player.get().id());
         if (loser.isEmpty()) return UseCaseOutput.error(403, "not a player of this game");

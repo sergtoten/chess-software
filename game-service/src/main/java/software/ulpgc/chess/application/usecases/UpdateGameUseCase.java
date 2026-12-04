@@ -12,7 +12,6 @@ import software.ulpgc.chess.application.model.game.Player;
 import software.ulpgc.chess.application.model.position.Move;
 import software.ulpgc.chess.application.model.position.Position;
 import software.ulpgc.chess.application.ports.Clock;
-import software.ulpgc.chess.application.ports.deserializer.GameDeserializer;
 import software.ulpgc.chess.application.ports.persistence.GameStore;
 import software.ulpgc.chess.application.ports.serializer.GameSerializer;
 import software.ulpgc.chess.application.usecases.MoveReader.MoveRequest;
@@ -22,16 +21,16 @@ import java.util.Optional;
 public class UpdateGameUseCase implements UseCase {
 
     private final GameStore store;
+    private final GameLoader loader;
     private final Clock clock;
-    private final GameDeserializer deserializer;
     private final GameSerializer serializer;
     private final MoveApplier applier;
     private final GameRules rules;
 
-    public UpdateGameUseCase(GameStore store, Clock clock, GameDeserializer deserializer, GameSerializer serializer, MoveApplier applier, GameRules rules) {
+    public UpdateGameUseCase(GameStore store, GameLoader loader, Clock clock, GameSerializer serializer, MoveApplier applier, GameRules rules) {
         this.store = store;
+        this.loader = loader;
         this.clock = clock;
-        this.deserializer = deserializer;
         this.serializer = serializer;
         this.applier = applier;
         this.rules = rules;
@@ -45,9 +44,9 @@ public class UpdateGameUseCase implements UseCase {
         if (player.isEmpty()) return UseCaseOutput.error(400, "missing or malformed playerId or playerName");
         Optional<MoveRequest> request = MoveReader.from(input);
         if (request.isEmpty()) return UseCaseOutput.error(400, "missing or malformed move or promotion");
-        Optional<String> stored = store.load(id.get());
-        if (stored.isEmpty()) return UseCaseOutput.error(404, "game not found");
-        Game game = deserializer.deserialize(stored.get());
+        Optional<Game> loaded = loader.load(id.get(), Optional.of(player.get().id()));
+        if (loaded.isEmpty()) return UseCaseOutput.error(404, "game not found");
+        Game game = loaded.get();
         if (!isInProgress(game.status())) return UseCaseOutput.error(409, "game is not in progress");
         Optional<Color> color = game.colorOf(player.get().id());
         if (color.isEmpty()) return UseCaseOutput.error(403, "not a player of this game");
