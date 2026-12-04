@@ -1,6 +1,8 @@
 package software.ulpgc.chess.application.usecases;
 
 import software.ulpgc.chess.application.UseCase;
+import software.ulpgc.chess.application.events.GameEventPublisher;
+import software.ulpgc.chess.application.model.event.GameCreated;
 import software.ulpgc.chess.application.model.game.Game;
 import software.ulpgc.chess.application.model.game.Player;
 import software.ulpgc.chess.application.model.board.Color;
@@ -21,13 +23,15 @@ public class CreateGameUseCase implements UseCase {
     private final Clock clock;
     private final ColorPicker colorPicker;
     private final CodeGenerator codeGenerator;
-    public CreateGameUseCase(GameStore store, RoomIndex index, GameSerializer serializer, Clock clock, ColorPicker colorPicker, CodeGenerator codeGenerator) {
+    private final GameEventPublisher events;
+    public CreateGameUseCase(GameStore store, RoomIndex index, GameSerializer serializer, Clock clock, ColorPicker colorPicker, CodeGenerator codeGenerator, GameEventPublisher events) {
         this.store = store;
         this.index = index;
         this.serializer = serializer;
         this.clock = clock;
         this.colorPicker = colorPicker;
         this.codeGenerator = codeGenerator;
+        this.events = events;
     }
     @Override
     public Output execute(Input input) {
@@ -39,6 +43,7 @@ public class CreateGameUseCase implements UseCase {
         Game game = Game.start(id, roomCode, creator.get(), creatorColor, clock.now());
         Output output = GameSaver.saveAndRespond(store, serializer, game);
         index.saveRoom(roomCode, id);
+        events.publish(new GameCreated(id, roomCode, creator.get().id(), creatorColor, game.createdAt()));
         return output;
     }
 }

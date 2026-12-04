@@ -3,6 +3,7 @@ package tests.usecaseTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import software.ulpgc.chess.application.events.GameEventPublisher;
 import software.ulpgc.chess.application.UseCase;
 import software.ulpgc.chess.application.domain.service.CastlingMoveGenerator;
 import software.ulpgc.chess.application.domain.service.DisconnectionPolicy;
@@ -60,12 +61,12 @@ class DisconnectionTest {
             new GameJsonDeserializer(new FenPositionDeserializer(new FenBoardDeserializer(), new FenStateDeserializer()));
     private final GameRules rules = new GameRules(new MoveGenerate(new PawnMoveGenerate()), new CastlingMoveGenerator());
     private final GameLoader loader =
-            new GameLoader(store, deserializer, serializer, presence, new DisconnectionPolicy(LIMIT), clock);
+            new GameLoader(store, deserializer, serializer, presence, new DisconnectionPolicy(LIMIT), clock, new GameEventPublisher());
 
     private final RetrieveGameUseCase retrieve = new RetrieveGameUseCase(loader, serializer);
     private final UpdateGameUseCase update =
-            new UpdateGameUseCase(store, loader, clock, serializer, new MoveApplier(rules), rules);
-    private final ResignGameUseCase resign = new ResignGameUseCase(store, loader, clock, serializer);
+            new UpdateGameUseCase(store, loader, clock, serializer, new MoveApplier(rules), rules, new GameEventPublisher());
+    private final ResignGameUseCase resign = new ResignGameUseCase(store, loader, clock, serializer, new GameEventPublisher());
     private final LegalMovesUseCase legalMoves = new LegalMovesUseCase(loader, new MovesJsonSerializer(), rules);
 
     @BeforeEach

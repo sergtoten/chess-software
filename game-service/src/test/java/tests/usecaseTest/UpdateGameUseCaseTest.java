@@ -2,6 +2,7 @@ package tests.usecaseTest;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import software.ulpgc.chess.application.events.GameEventPublisher;
 import software.ulpgc.chess.application.UseCase;
 import software.ulpgc.chess.application.domain.service.CastlingMoveGenerator;
 import software.ulpgc.chess.application.domain.service.GameRules;
@@ -52,7 +53,7 @@ class UpdateGameUseCaseTest {
     private final GameJsonDeserializer deserializer = new GameJsonDeserializer(fen);
     private final GameRules rules = new GameRules(new MoveGenerate(new PawnMoveGenerate()), new CastlingMoveGenerator());
     private final UpdateGameUseCase useCase =
-            new UpdateGameUseCase(store, TestLoaders.withoutTimeout(store, () -> MOVED), () -> MOVED, serializer, new MoveApplier(rules), rules);
+            new UpdateGameUseCase(store, TestLoaders.withoutTimeout(store, () -> MOVED), () -> MOVED, serializer, new MoveApplier(rules), rules, new GameEventPublisher());
 
     private static Game waitingGame() {
         return Game.start(ID, CODE, WHITE, Color.White, CREATED);

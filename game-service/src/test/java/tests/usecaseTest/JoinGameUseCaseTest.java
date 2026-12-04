@@ -3,6 +3,7 @@ package tests.usecaseTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import software.ulpgc.chess.application.events.GameEventPublisher;
 import software.ulpgc.chess.application.UseCase;
 import software.ulpgc.chess.application.model.game.Game;
 import software.ulpgc.chess.application.model.game.GameStatus;
@@ -39,7 +40,7 @@ class JoinGameUseCaseTest {
             new GameJsonSerializer(new FenPositionSerializer(new FenBoardSerializer(), new FenStateSerializer()));
     private final GameJsonDeserializer deserializer =
             new GameJsonDeserializer(new FenPositionDeserializer(new FenBoardDeserializer(), new FenStateDeserializer()));
-    private final JoinGameUseCase useCase = new JoinGameUseCase(store, () -> JOINED, index, deserializer, serializer);
+    private final JoinGameUseCase useCase = new JoinGameUseCase(store, () -> JOINED, index, deserializer, serializer, new GameEventPublisher());
 
     @BeforeEach
     void createRoom() {

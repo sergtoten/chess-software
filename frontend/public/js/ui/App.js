@@ -54,6 +54,14 @@ export class App {
 
         this.$ = id => document.getElementById(id);
         this.board = new BoardView(this.$("board"), square => this.#onSquareClick(square));
+        // Observer: venga de donde venga el cambio (mi movimiento, el polling, un abandono...), se pinta aquí.
+        session.subscribe(change => this.#onSessionChange(change));
+    }
+
+    #onSessionChange(change) {
+        if (!this.session.game || this.$("game").hidden) return;
+        this.#render();
+        if (change === "game") this.#refreshHints();
     }
 
     async start() {
@@ -167,6 +175,7 @@ export class App {
         this.$("game").hidden = false;
         this.selected = null;
         this.#render();
+        this.#refreshHints();
         this.#startPolling();
     }
 
@@ -217,13 +226,13 @@ export class App {
 
     async #run(action) {
         try {
-            await action();
+            await action();                       // si la partida cambia, la sesión avisa y se repinta sola
             this.#showError(null);
         } catch (error) {
             if (error.status === 401) return this.#handleError(error);
             this.#showError(error);
+            this.#render();                       // la partida no cambió: solo quitar la selección
         }
-        this.#render();
     }
 
     // --- polling: el rival mueve en otra pestaña/equipo; preguntamos cada POLL_MS ---
@@ -233,9 +242,7 @@ export class App {
         const tick = async () => {
             if (this.session.isFinished()) return;
             try {
-                const before = JSON.stringify(this.session.game);
-                await this.refreshGame.execute();
-                if (JSON.stringify(this.session.game) !== before) this.#render();
+                await this.refreshGame.execute();     // solo avisa (y repinta) si la partida ha cambiado
             } catch (error) {
                 if (error.status === 401) return this.#handleError(error);
                 this.#showError(error);
@@ -278,14 +285,12 @@ export class App {
         this.$("status").textContent = this.#statusText();
         this.$("resign").disabled = !this.session.isInProgress() || !me;
         this.#renderMoves(game.moves);
-        this.#refreshHints();
     }
 
-    /** Pide las pistas si la posición ha cambiado; si llegan nuevas, vuelve a pintar. */
+    /** Pide las pistas si la posición ha cambiado; si llegan nuevas, la sesión avisa y se repinta. */
     async #refreshHints() {
         try {
-            const changed = await this.loadLegalMoves.execute();
-            if (changed && this.session.game && !this.$("game").hidden) this.#render();
+            await this.loadLegalMoves.execute();
         } catch (error) {
             if (error.status === 401) this.#handleError(error);
             // otro fallo: sin pistas; se puede mover igual y el backend valida

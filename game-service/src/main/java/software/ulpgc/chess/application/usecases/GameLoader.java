@@ -1,6 +1,8 @@
 package software.ulpgc.chess.application.usecases;
 
 import software.ulpgc.chess.application.domain.service.DisconnectionPolicy;
+import software.ulpgc.chess.application.events.GameEventPublisher;
+import software.ulpgc.chess.application.model.event.GameFinished;
 import software.ulpgc.chess.application.model.board.Color;
 import software.ulpgc.chess.application.model.game.Game;
 import software.ulpgc.chess.application.ports.Clock;
@@ -20,15 +22,17 @@ public class GameLoader {
     private final PresenceTracker presence;
     private final DisconnectionPolicy policy;
     private final Clock clock;
+    private final GameEventPublisher events;
 
     public GameLoader(GameStore store, GameDeserializer deserializer, GameSerializer serializer,
-                      PresenceTracker presence, DisconnectionPolicy policy, Clock clock) {
+                      PresenceTracker presence, DisconnectionPolicy policy, Clock clock, GameEventPublisher events) {
         this.store = store;
         this.deserializer = deserializer;
         this.serializer = serializer;
         this.presence = presence;
         this.policy = policy;
         this.clock = clock;
+        this.events = events;
     }
 
     public Optional<Game> load(String gameId, Optional<String> playerId) {
@@ -47,6 +51,7 @@ public class GameLoader {
         if (abandoned.isEmpty()) return game;
         Game updated = abandoned.get();
         store.save(updated.id(), serializer.serialize(updated));
+        events.publish(GameFinished.of(updated));
         return updated;
     }
 }

@@ -1,6 +1,9 @@
 package software.ulpgc.chess.application.usecases;
 
 import software.ulpgc.chess.application.UseCase;
+import software.ulpgc.chess.application.events.GameEventPublisher;
+import software.ulpgc.chess.application.model.board.Color;
+import software.ulpgc.chess.application.model.event.PlayerJoined;
 import software.ulpgc.chess.application.model.game.Game;
 import software.ulpgc.chess.application.model.game.GameStatus;
 import software.ulpgc.chess.application.model.game.Player;
@@ -19,13 +22,15 @@ public class JoinGameUseCase implements UseCase {
     private final RoomIndex index;
     private final GameDeserializer deserializer;
     private final GameSerializer serializer;
+    private final GameEventPublisher events;
 
-    public JoinGameUseCase(GameStore store, Clock clock, RoomIndex index, GameDeserializer deserializer, GameSerializer serializer) {
+    public JoinGameUseCase(GameStore store, Clock clock, RoomIndex index, GameDeserializer deserializer, GameSerializer serializer, GameEventPublisher events) {
         this.store = store;
         this.clock = clock;
         this.index = index;
         this.deserializer = deserializer;
         this.serializer = serializer;
+        this.events = events;
     }
 
     @Override
@@ -42,6 +47,10 @@ public class JoinGameUseCase implements UseCase {
         if (game.status() != GameStatus.Waiting) return UseCaseOutput.error(409, "game is not waiting for a player");
         Player player = guest.get();
         if (game.colorOf(player.id()).isPresent()) return UseCaseOutput.error(409, "player is already in this game");
-        return GameSaver.saveAndRespond(store, serializer, game.join(player, clock.now()));
+        Game joined = game.join(player, clock.now());
+        Output output = GameSaver.saveAndRespond(store, serializer, joined);
+        Color color = joined.colorOf(player.id()).orElseThrow();
+        events.publish(new PlayerJoined(joined.id(), player.id(), color, joined.lastActivity()));
+        return output;
     }
 }

@@ -1,5 +1,6 @@
 package tests.usecaseTest;
 
+import software.ulpgc.chess.application.events.GameEventPublisher;
 import software.ulpgc.chess.application.domain.service.DisconnectionPolicy;
 import software.ulpgc.chess.application.ports.Clock;
 import software.ulpgc.chess.application.ports.persistence.GameStore;
@@ -25,7 +26,7 @@ final class TestLoaders {
 
     static GameLoader withoutTimeout(GameStore store, Clock clock) {
         return new GameLoader(store, deserializer(), serializer(), new InMemoryPresenceTracker(),
-                new DisconnectionPolicy(NEVER), clock);
+                new DisconnectionPolicy(NEVER), clock, new GameEventPublisher());
     }
 
     private static GameJsonSerializer serializer() {

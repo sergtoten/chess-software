@@ -2,6 +2,7 @@ package tests.usecaseTest;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import software.ulpgc.chess.application.events.GameEventPublisher;
 import software.ulpgc.chess.application.UseCase;
 import software.ulpgc.chess.application.model.game.Game;
 import software.ulpgc.chess.application.model.game.GameStatus;
@@ -35,7 +36,7 @@ class CreateGameUseCaseTest {
     private final GameJsonDeserializer deserializer =
             new GameJsonDeserializer(new FenPositionDeserializer(new FenBoardDeserializer(), new FenStateDeserializer()));
     private final CreateGameUseCase useCase =
-            new CreateGameUseCase(store, index, serializer, () -> NOW, () -> Color.White, () -> CODE);
+            new CreateGameUseCase(store, index, serializer, () -> NOW, () -> Color.White, () -> CODE, new GameEventPublisher());
 
     private UseCase.Output execute(Map<String, String> params) {
         return useCase.execute(params::get);

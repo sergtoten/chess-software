@@ -2,6 +2,7 @@ package tests.usecaseTest;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import software.ulpgc.chess.application.events.GameEventPublisher;
 import software.ulpgc.chess.application.UseCase;
 import software.ulpgc.chess.application.model.game.Game;
 import software.ulpgc.chess.application.model.game.GameResult;
@@ -39,7 +40,7 @@ class ResignGameUseCaseTest {
             new GameJsonSerializer(new FenPositionSerializer(new FenBoardSerializer(), new FenStateSerializer()));
     private final GameJsonDeserializer deserializer =
             new GameJsonDeserializer(new FenPositionDeserializer(new FenBoardDeserializer(), new FenStateDeserializer()));
-    private final ResignGameUseCase useCase = new ResignGameUseCase(store, TestLoaders.withoutTimeout(store, () -> RESIGNED), () -> RESIGNED, serializer);
+    private final ResignGameUseCase useCase = new ResignGameUseCase(store, TestLoaders.withoutTimeout(store, () -> RESIGNED), () -> RESIGNED, serializer, new GameEventPublisher());
 
     private static Game waitingGame() {
         return Game.start(ID, CODE, WHITE, Color.White, CREATED);

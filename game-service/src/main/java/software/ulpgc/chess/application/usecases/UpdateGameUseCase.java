@@ -4,6 +4,9 @@ import software.ulpgc.chess.application.UseCase;
 import software.ulpgc.chess.application.domain.IllegalMoveException;
 import software.ulpgc.chess.application.domain.service.GameRules;
 import software.ulpgc.chess.application.domain.service.MoveApplier;
+import software.ulpgc.chess.application.events.GameEventPublisher;
+import software.ulpgc.chess.application.model.event.GameFinished;
+import software.ulpgc.chess.application.model.event.MoveMade;
 import software.ulpgc.chess.application.model.board.Color;
 import software.ulpgc.chess.application.model.board.Piece;
 import software.ulpgc.chess.application.model.game.Game;
@@ -26,14 +29,16 @@ public class UpdateGameUseCase implements UseCase {
     private final GameSerializer serializer;
     private final MoveApplier applier;
     private final GameRules rules;
+    private final GameEventPublisher events;
 
-    public UpdateGameUseCase(GameStore store, GameLoader loader, Clock clock, GameSerializer serializer, MoveApplier applier, GameRules rules) {
+    public UpdateGameUseCase(GameStore store, GameLoader loader, Clock clock, GameSerializer serializer, MoveApplier applier, GameRules rules, GameEventPublisher events) {
         this.store = store;
         this.loader = loader;
         this.clock = clock;
         this.serializer = serializer;
         this.applier = applier;
         this.rules = rules;
+        this.events = events;
     }
 
     @Override
@@ -54,7 +59,15 @@ public class UpdateGameUseCase implements UseCase {
         if (mover != game.position().turn()) return UseCaseOutput.error(409, "not your turn");
         Optional<Game> moved = play(game, mover, request.get());
         if (moved.isEmpty()) return UseCaseOutput.error(422, "illegal move");
-        return GameSaver.saveAndRespond(store, serializer, moved.get());
+        Game next = moved.get();
+        Output output = GameSaver.saveAndRespond(store, serializer, next);
+        publishMove(next, player.get().id(), mover);
+        return output;
+    }
+
+    private void publishMove(Game game, String playerId, Color mover) {
+        events.publish(new MoveMade(game.id(), playerId, mover, game.moves().getLast(), game.status(), game.lastActivity()));
+        if (game.result().isPresent()) events.publish(GameFinished.of(game));
     }
 
     private Optional<Position> nextPosition(Position position, Move move, Optional<Piece> promotion) {
