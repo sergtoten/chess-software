@@ -6,10 +6,6 @@ import software.ulpgc.chess.application.ports.events.GameEventListener;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-/**
- * Sujeto del patrón Observer: los casos de uso le pasan cada evento y él avisa a todos los listeners suscritos.
- * Los casos de uso no saben quién escucha; para añadir un oyente nuevo basta con suscribirlo en Main.
- */
 public class GameEventPublisher {
 
     private final List<GameEventListener> listeners = new CopyOnWriteArrayList<>();
