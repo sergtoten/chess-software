@@ -1,5 +1,10 @@
 package software.ulpgc.chess.application.usecases;
 
+import software.ulpgc.chess.application.usecases.input.GameIdReader;
+import software.ulpgc.chess.application.usecases.input.PlayerReader;
+import software.ulpgc.chess.application.usecases.support.GameLoader;
+import software.ulpgc.chess.application.usecases.support.GameSaver;
+import software.ulpgc.chess.application.usecases.support.UseCaseOutput;
 import software.ulpgc.chess.application.UseCase;
 import software.ulpgc.chess.application.events.GameEventPublisher;
 import software.ulpgc.chess.application.model.event.GameFinished;

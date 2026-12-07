@@ -19,6 +19,7 @@ import software.ulpgc.chess.application.ports.persistence.RoomIndex;
 import software.ulpgc.chess.application.ports.serializer.GameSerializer;
 import software.ulpgc.chess.application.ports.serializer.MovesSerializer;
 import software.ulpgc.chess.application.usecases.*;
+import software.ulpgc.chess.application.usecases.support.GameLoader;
 import software.ulpgc.chess.infrastructure.adapters.JavalinContextInput;
 import software.ulpgc.chess.infrastructure.adapters.RandomColorPicker;
 import software.ulpgc.chess.infrastructure.adapters.RandomRoomCodeGenerator;

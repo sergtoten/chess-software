@@ -17,7 +17,7 @@ import software.ulpgc.chess.application.model.game.GameResult;
 import software.ulpgc.chess.application.model.game.GameStatus;
 import software.ulpgc.chess.application.model.game.Player;
 import software.ulpgc.chess.application.ports.Clock;
-import software.ulpgc.chess.application.usecases.GameLoader;
+import software.ulpgc.chess.application.usecases.support.GameLoader;
 import software.ulpgc.chess.application.usecases.LegalMovesUseCase;
 import software.ulpgc.chess.application.usecases.ResignGameUseCase;
 import software.ulpgc.chess.application.usecases.RetrieveGameUseCase;

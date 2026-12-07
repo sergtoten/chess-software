@@ -25,7 +25,7 @@ import software.ulpgc.chess.application.model.game.Player;
 import software.ulpgc.chess.application.model.position.Move;
 import software.ulpgc.chess.application.ports.Clock;
 import software.ulpgc.chess.application.usecases.CreateGameUseCase;
-import software.ulpgc.chess.application.usecases.GameLoader;
+import software.ulpgc.chess.application.usecases.support.GameLoader;
 import software.ulpgc.chess.application.usecases.JoinGameUseCase;
 import software.ulpgc.chess.application.usecases.LegalMovesUseCase;
 import software.ulpgc.chess.application.usecases.ResignGameUseCase;
