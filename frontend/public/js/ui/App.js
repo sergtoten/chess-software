@@ -1,9 +1,15 @@
 import { BoardView } from "./BoardView.js";
 import { Login, Logout, Register, RestoreSession } from "../application/authUsecases.js";
 import { CreateRoom, JoinRoom, LoadLegalMoves, MakeMove, RefreshGame, Resign } from "../application/usecases.js";
+import { LoadMyGames } from "../application/historyUsecases.js";
 
 const POLL_MS = 1500;
 const COLOR_NAMES = { white: "blancas", black: "negras" };
+const STATUS_NAMES = {
+    Waiting: "Esperando rival", Ongoing: "En curso", Check: "En curso", Checkmate: "Jaque mate",
+    Stalemate: "Ahogado", Resigned: "Rendición", Abandoned: "Abandono",
+};
+const OUTCOME_NAMES = { Win: "Victoria", Loss: "Derrota", Draw: "Tablas" };
 const SESSION_EXPIRED = "Tu sesión ha caducado. Vuelve a entrar.";
 
 // Mensajes del backend (en inglés, ver docs del contrato) traducidos para el usuario.
@@ -33,10 +39,11 @@ export class App {
     /**
      * @param {import("../ports/AuthService.js").AuthService} auth
      * @param {import("../ports/GameService.js").GameService} games
+     * @param {import("../ports/HistoryService.js").HistoryService} history
      * @param {import("../application/GameSession.js").GameSession} session
      * @param {import("../adapters/TabStorage.js").TabStorage} storage
      */
-    constructor(auth, games, session, storage) {
+    constructor(auth, games, history, session, storage) {
         this.session = session;
         this.storage = storage;
         this.login = new Login(auth, session);
@@ -49,6 +56,7 @@ export class App {
         this.makeMove = new MakeMove(games, session);
         this.resign = new Resign(games, session);
         this.loadLegalMoves = new LoadLegalMoves(games, session);
+        this.loadMyGames = new LoadMyGames(history, session);
         this.selected = null;
         this.pollTimer = null;
 
@@ -165,6 +173,46 @@ export class App {
         this.$("auth").hidden = true;
         this.$("lobby").hidden = false;
         this.$("game").hidden = true;
+        this.#renderMyGames();
+    }
+
+    /** Historial y estadísticas (analytics-service). Si falla, el lobby sigue funcionando. */
+    async #renderMyGames() {
+        const list = this.$("history");
+        list.replaceChildren();
+        this.$("stats").textContent = "Cargando…";
+        let mine;
+        try {
+            mine = await this.loadMyGames.execute();
+        } catch (error) {
+            if (error.status === 401) return this.#handleError(error);
+            this.$("stats").textContent = "No se ha podido cargar el historial.";
+            return;
+        }
+        const { played, wins, losses, draws } = mine.stats;
+        this.$("stats").textContent = played === 0 && mine.games.length === 0
+            ? "Todavía no has jugado ninguna partida."
+            : `${played} terminadas · ${wins} victorias · ${losses} derrotas · ${draws} tablas`;
+        for (const entry of mine.games) list.append(this.#historyItem(entry));
+    }
+
+    #historyItem(entry) {
+        const button = document.createElement("button");
+        if (entry.outcome) button.classList.add(entry.outcome);
+        const parts = [
+            "vs " + (entry.opponent ?? "—"),
+            COLOR_NAMES[entry.color],
+            STATUS_NAMES[entry.status] ?? entry.status,
+            OUTCOME_NAMES[entry.outcome],
+            entry.moves + " mov.",
+            new Date(entry.createdAt).toLocaleString(),
+        ];
+        button.textContent = parts.filter(Boolean).join(" · ");
+        // Abrir la partida: tablero en su última posición y lista de movimientos (game-service).
+        button.addEventListener("click", () => this.#enterWith(() => this.refreshGame.execute(entry.gameId)));
+        const item = document.createElement("li");
+        item.append(button);
+        return item;
     }
 
     // --- partida ---

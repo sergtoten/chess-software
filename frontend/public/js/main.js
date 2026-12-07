@@ -5,6 +5,8 @@ import { HttpAuthService } from "./adapters/HttpAuthService.js";
 import { HttpGameService } from "./adapters/HttpGameService.js";
 import { FakeAuthService } from "./adapters/FakeAuthService.js";
 import { FakeGameService } from "./adapters/FakeGameService.js";
+import { HttpHistoryService } from "./adapters/HttpHistoryService.js";
+import { FakeHistoryService } from "./adapters/FakeHistoryService.js";
 import { TabStorage } from "./adapters/TabStorage.js";
 import { GameSession } from "./application/GameSession.js";
 import { App } from "./ui/App.js";
@@ -12,5 +14,6 @@ import { App } from "./ui/App.js";
 const useFake = new URLSearchParams(location.search).has("fake");   // index.html?fake
 const auth = useFake ? new FakeAuthService() : new HttpAuthService(API_URL);
 const games = useFake ? new FakeGameService(auth) : new HttpGameService(API_URL);
+const history = useFake ? new FakeHistoryService(auth) : new HttpHistoryService(API_URL);
 
-new App(auth, games, new GameSession(), new TabStorage()).start();
+new App(auth, games, history, new GameSession(), new TabStorage()).start();

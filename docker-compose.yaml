@@ -6,9 +6,11 @@ services:
     environment:
       DATA_DIR: /data
       LOG_DIR: /logs
+      LAKE_DIR: /datalake
     volumes:
       - games-data:/data
       - "./logs:/logs"
+      - datalake-data:/datalake
 
   frontend:
     image: nginx:stable
@@ -16,6 +18,7 @@ services:
       - game-service
       - register-service
       - login-service
+      - analytics-service
     ports:
       - "127.0.0.1:8000:80"
     volumes:
@@ -31,6 +34,7 @@ services:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?falta MYSQL_ROOT_PASSWORD en .env}
       REGISTER_DB_PASSWORD: ${REGISTER_DB_PASSWORD:?falta REGISTER_DB_PASSWORD en .env}
       LOGIN_DB_PASSWORD: ${LOGIN_DB_PASSWORD:?falta LOGIN_DB_PASSWORD en .env}
+      ANALYTICS_DB_PASSWORD: ${ANALYTICS_DB_PASSWORD:?falta ANALYTICS_DB_PASSWORD en .env}
     ports:
       - "127.0.0.1:3306:3306"
     volumes:
@@ -74,6 +78,23 @@ services:
       mysql-db:
         condition: service_healthy
 
+  analytics-service:
+    build: ./analytics-service
+    environment:
+      DB_URL: jdbc:mysql://mysql-db:3306/analytics
+      USERS_DB_URL: jdbc:mysql://mysql-db:3306/${MYSQL_DATABASE}
+      DB_USER: analytics
+      DB_PASSWORD: ${ANALYTICS_DB_PASSWORD:?falta ANALYTICS_DB_PASSWORD en .env}
+      LAKE_DIR: /datalake
+      LOG_DIR: /logs
+    volumes:
+      - datalake-data:/datalake:ro      # solo lee el lago; lo escribe game-service
+      - "./logs:/logs"
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+
 volumes:
   games-data:
   mysql_data:
+  datalake-data:

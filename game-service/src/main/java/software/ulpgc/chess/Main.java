@@ -17,8 +17,12 @@ import software.ulpgc.chess.application.ports.persistence.GameStore;
 import software.ulpgc.chess.application.ports.persistence.PresenceTracker;
 import software.ulpgc.chess.application.ports.persistence.RoomIndex;
 import software.ulpgc.chess.application.ports.serializer.GameSerializer;
-import software.ulpgc.chess.application.ports.serializer.MovesSerializer;
-import software.ulpgc.chess.application.usecases.*;
+import software.ulpgc.chess.application.usecases.CreateGameUseCase;
+import software.ulpgc.chess.application.usecases.JoinGameUseCase;
+import software.ulpgc.chess.application.usecases.LegalMovesUseCase;
+import software.ulpgc.chess.application.usecases.ResignGameUseCase;
+import software.ulpgc.chess.application.usecases.RetrieveGameUseCase;
+import software.ulpgc.chess.application.usecases.UpdateGameUseCase;
 import software.ulpgc.chess.application.usecases.support.GameLoader;
 import software.ulpgc.chess.infrastructure.adapters.JavalinContextInput;
 import software.ulpgc.chess.infrastructure.adapters.RandomColorPicker;
@@ -28,11 +32,16 @@ import software.ulpgc.chess.infrastructure.adapters.deserializer.FenBoardDeseria
 import software.ulpgc.chess.infrastructure.adapters.deserializer.FenPositionDeserializer;
 import software.ulpgc.chess.infrastructure.adapters.deserializer.FenStateDeserializer;
 import software.ulpgc.chess.infrastructure.adapters.deserializer.GameJsonDeserializer;
+import software.ulpgc.chess.infrastructure.adapters.events.DataLakeGameEventListener;
 import software.ulpgc.chess.infrastructure.adapters.events.LoggingGameEventListener;
 import software.ulpgc.chess.infrastructure.adapters.persistence.FileGameStore;
 import software.ulpgc.chess.infrastructure.adapters.persistence.FilePresenceTracker;
 import software.ulpgc.chess.infrastructure.adapters.persistence.FileRoomIndex;
-import software.ulpgc.chess.infrastructure.adapters.serializer.*;
+import software.ulpgc.chess.infrastructure.adapters.serializer.FenBoardSerializer;
+import software.ulpgc.chess.infrastructure.adapters.serializer.FenPositionSerializer;
+import software.ulpgc.chess.infrastructure.adapters.serializer.FenStateSerializer;
+import software.ulpgc.chess.infrastructure.adapters.serializer.GameJsonSerializer;
+import software.ulpgc.chess.infrastructure.adapters.serializer.MovesJsonSerializer;
 
 import java.io.File;
 import java.time.Duration;
@@ -46,26 +55,27 @@ public class Main {
 
     private static void init(JavalinConfig config) {
         File dataDir = new File(envOrDefault("DATA_DIR", "games"));
+        File lakeDir = new File(envOrDefault("LAKE_DIR", "datalake"));
+        Duration disconnectTimeout = Duration.ofSeconds(Long.parseLong(envOrDefault("DISCONNECT_TIMEOUT", "180")));
+
         GameStore store = new FileGameStore(dataDir);
         RoomIndex index = new FileRoomIndex(new File(dataDir, "rooms"));
-        GameSerializer serializer = new GameJsonSerializer(new FenPositionSerializer(new FenBoardSerializer(), new FenStateSerializer()));
-        GameDeserializer deserializer = new GameJsonDeserializer(new FenPositionDeserializer(new FenBoardDeserializer(), new FenStateDeserializer()));
-        Clock clock = new SystemClock();
-        GameRules rules = new GameRules(new MoveGenerate(new PawnMoveGenerate()), new CastlingMoveGenerator());
-        MoveApplier applier = new MoveApplier(rules);
-        MovesSerializer movesSerializer = new MovesJsonSerializer();
         PresenceTracker presence = new FilePresenceTracker(new File(dataDir, "presence"));
-        Duration disconnectTimeout = Duration.ofSeconds(Long.parseLong(envOrDefault("DISCONNECT_TIMEOUT", "180")));
-        GameEventPublisher events = new GameEventPublisher();
-        events.subscribe(new LoggingGameEventListener());
-        GameLoader loader = new GameLoader(store, deserializer, serializer, presence, new DisconnectionPolicy(disconnectTimeout), clock, events);
+        GameSerializer serializer = gameSerializer();
+        GameDeserializer deserializer = gameDeserializer();
+        Clock clock = new SystemClock();
+        GameRules rules = gameRules();
+        MoveApplier applier = new MoveApplier(rules);
 
+        GameEventPublisher events = eventPublisher(lakeDir);
+
+        GameLoader loader = new GameLoader(store, deserializer, serializer, presence, new DisconnectionPolicy(disconnectTimeout), clock, events);
         UseCase retrieve = new RetrieveGameUseCase(loader, serializer);
         UseCase update = new UpdateGameUseCase(store, loader, clock, serializer, applier, rules, events);
         UseCase create = new CreateGameUseCase(store, index, serializer, clock, new RandomColorPicker(), new RandomRoomCodeGenerator(), events);
         UseCase join = new JoinGameUseCase(store, clock, index, deserializer, serializer, events);
         UseCase resign = new ResignGameUseCase(store, loader, clock, serializer, events);
-        UseCase legalMoves = new LegalMovesUseCase(loader, movesSerializer, rules);
+        UseCase legalMoves = new LegalMovesUseCase(loader, new MovesJsonSerializer(), rules);
 
         config.routes.get("/", c -> execute(c, retrieve));
         config.routes.put("/", c -> execute(c, update));
@@ -73,10 +83,25 @@ public class Main {
         config.routes.put("/join", c -> execute(c, join));
         config.routes.put("/resign", c -> execute(c, resign));
         config.routes.get("/moves", c -> execute(c, legalMoves));
+    }
 
-        String corsOrigin = System.getenv("CORS_ORIGIN");
-        if (corsOrigin != null)
-            config.bundledPlugins.enableCors(cors -> cors.addRule(rule -> rule.allowHost(corsOrigin)));
+    private static GameSerializer gameSerializer() {
+        return new GameJsonSerializer(new FenPositionSerializer(new FenBoardSerializer(), new FenStateSerializer()));
+    }
+
+    private static GameDeserializer gameDeserializer() {
+        return new GameJsonDeserializer(new FenPositionDeserializer(new FenBoardDeserializer(), new FenStateDeserializer()));
+    }
+
+    private static GameRules gameRules() {
+        return new GameRules(new MoveGenerate(new PawnMoveGenerate()), new CastlingMoveGenerator());
+    }
+
+    private static GameEventPublisher eventPublisher(File lakeDir) {
+        GameEventPublisher events = new GameEventPublisher();
+        events.subscribe(new LoggingGameEventListener());
+        events.subscribe(new DataLakeGameEventListener(lakeDir));
+        return events;
     }
 
     private static void execute(Context context, UseCase operation) {
@@ -90,5 +115,4 @@ public class Main {
         String value = System.getenv(name);
         return value != null ? value : defaultValue;
     }
-
 }
