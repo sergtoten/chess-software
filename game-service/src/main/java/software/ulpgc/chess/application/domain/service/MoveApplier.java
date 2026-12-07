@@ -66,7 +66,15 @@ public class MoveApplier {
         int fullMoveNumber = turn == Color.Black ? current.fullMoveNumber() + 1 : current.fullMoveNumber();
         int halfMoveClock = moved.isPawn() || captured != null ? 0 : current.halfMoveClock() + 1;
         Set<CastlingRight> castlings = castlingsAfter(current.castlings(), move, moved);
-        return new State(turn.oppositeColor(), castlings, Optional.empty(), halfMoveClock, fullMoveNumber);
+        return new State(turn.oppositeColor(), castlings, enPassantAfter(move, moved), halfMoveClock, fullMoveNumber);
+    }
+
+    /** Si un peón avanza dos casillas, la que salta queda disponible para comer al paso en la jugada siguiente. */
+    private Optional<Square> enPassantAfter(Move move, Piece moved) {
+        int fromRank = move.from().rank().ordinal();
+        int toRank = move.to().rank().ordinal();
+        if (!moved.isPawn() || Math.abs(toRank - fromRank) != 2) return Optional.empty();
+        return Optional.of(Square.at(move.from().file().ordinal(), (fromRank + toRank) / 2));
     }
 
     private Set<CastlingRight> castlingsAfter(Set<CastlingRight> current, Move move, Piece moved) {

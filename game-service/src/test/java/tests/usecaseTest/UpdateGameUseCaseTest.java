@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import software.ulpgc.chess.application.events.GameEventPublisher;
 import software.ulpgc.chess.application.UseCase;
 import software.ulpgc.chess.application.domain.service.CastlingMoveGenerator;
+import software.ulpgc.chess.application.domain.service.EnPassantMoveGenerator;
 import software.ulpgc.chess.application.domain.service.GameRules;
 import software.ulpgc.chess.application.domain.service.MoveApplier;
 import software.ulpgc.chess.application.domain.service.MoveGenerate;
@@ -51,7 +52,7 @@ class UpdateGameUseCaseTest {
     private final FenPositionDeserializer fen =
             new FenPositionDeserializer(new FenBoardDeserializer(), new FenStateDeserializer());
     private final GameJsonDeserializer deserializer = new GameJsonDeserializer(fen);
-    private final GameRules rules = new GameRules(new MoveGenerate(new PawnMoveGenerate()), new CastlingMoveGenerator());
+    private final GameRules rules = new GameRules(new MoveGenerate(new PawnMoveGenerate()), new CastlingMoveGenerator(), new EnPassantMoveGenerator());
     private final UpdateGameUseCase useCase =
             new UpdateGameUseCase(store, TestLoaders.withoutTimeout(store, () -> MOVED), () -> MOVED, serializer, new MoveApplier(rules), rules, new GameEventPublisher());
 
@@ -154,6 +155,22 @@ class UpdateGameUseCaseTest {
 
         assertThat(output.status()).isEqualTo(200);
         assertThat(storedGame().status()).isEqualTo(GameStatus.Ongoing);
+    }
+
+    @Test
+    @DisplayName("Comer al paso por PUT /: 200, el peón capturado desaparece y queda en el historial")
+    void enPassantCapture() {
+        saved(ongoingGame());
+        move(WHITE, "e2e4");
+        move(BLACK, "a7a6");
+        move(WHITE, "e4e5");
+        move(BLACK, "d7d5");
+
+        UseCase.Output output = move(WHITE, "e5d6");
+
+        assertThat(output.status()).isEqualTo(200);
+        assertThat(body(output)).contains("\"position\":\"rnbqkbnr/1pp1pppp/p2P4/8/8/8/PPPP1PPP/RNBQKBNR b KQkq - 0 3\"");
+        assertThat(body(output)).contains("\"moves\":[\"e2e4\",\"a7a6\",\"e4e5\",\"d7d5\",\"e5d6\"]");
     }
 
     @Test

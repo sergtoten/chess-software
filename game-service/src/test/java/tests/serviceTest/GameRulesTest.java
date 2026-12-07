@@ -11,6 +11,7 @@ import software.ulpgc.chess.application.model.position.Position;
 import software.ulpgc.chess.application.model.board.Square;
 import software.ulpgc.chess.application.model.position.State;
 import software.ulpgc.chess.application.domain.service.CastlingMoveGenerator;
+import software.ulpgc.chess.application.domain.service.EnPassantMoveGenerator;
 import software.ulpgc.chess.application.domain.service.MoveGenerate;
 import software.ulpgc.chess.application.domain.service.PawnMoveGenerate;
 import software.ulpgc.chess.application.domain.service.GameRules;
@@ -39,7 +40,7 @@ class GameRulesTest {
 
     @BeforeEach
     void setUp() {
-        rules = new GameRules(new MoveGenerate(new PawnMoveGenerate()), new CastlingMoveGenerator());
+        rules = new GameRules(new MoveGenerate(new PawnMoveGenerate()), new CastlingMoveGenerator(), new EnPassantMoveGenerator());
         deserializer = new FenBoardDeserializer();
         positionDeserializer = new FenPositionDeserializer(deserializer, new FenStateDeserializer());
     }

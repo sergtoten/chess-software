@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
 import software.ulpgc.chess.application.UseCase;
 import software.ulpgc.chess.application.domain.service.CastlingMoveGenerator;
+import software.ulpgc.chess.application.domain.service.EnPassantMoveGenerator;
 import software.ulpgc.chess.application.domain.service.DisconnectionPolicy;
 import software.ulpgc.chess.application.domain.service.GameRules;
 import software.ulpgc.chess.application.domain.service.MoveApplier;
@@ -71,7 +72,7 @@ class GameEventsTest {
             new GameJsonSerializer(new FenPositionSerializer(new FenBoardSerializer(), new FenStateSerializer()));
     private final FenPositionDeserializer fen = new FenPositionDeserializer(new FenBoardDeserializer(), new FenStateDeserializer());
     private final GameJsonDeserializer deserializer = new GameJsonDeserializer(fen);
-    private final GameRules rules = new GameRules(new MoveGenerate(new PawnMoveGenerate()), new CastlingMoveGenerator());
+    private final GameRules rules = new GameRules(new MoveGenerate(new PawnMoveGenerate()), new CastlingMoveGenerator(), new EnPassantMoveGenerator());
 
     private final GameEventPublisher events = new GameEventPublisher();
     private final RecordingListener recorder = new RecordingListener();

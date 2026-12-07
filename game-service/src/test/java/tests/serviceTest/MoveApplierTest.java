@@ -11,6 +11,7 @@ import software.ulpgc.chess.application.model.board.Square;
 import software.ulpgc.chess.application.domain.service.GameRules;
 import software.ulpgc.chess.application.domain.service.MoveApplier;
 import software.ulpgc.chess.application.domain.service.CastlingMoveGenerator;
+import software.ulpgc.chess.application.domain.service.EnPassantMoveGenerator;
 import software.ulpgc.chess.application.domain.service.MoveGenerate;
 import software.ulpgc.chess.application.domain.service.PawnMoveGenerate;
 import software.ulpgc.chess.infrastructure.adapters.deserializer.FenBoardDeserializer;
@@ -32,7 +33,7 @@ class MoveApplierTest {
 
     @BeforeEach
     void setUp() {
-        applier = new MoveApplier(new GameRules(new MoveGenerate(new PawnMoveGenerate()), new CastlingMoveGenerator()));
+        applier = new MoveApplier(new GameRules(new MoveGenerate(new PawnMoveGenerate()), new CastlingMoveGenerator(), new EnPassantMoveGenerator()));
         deserializer = new FenPositionDeserializer(new FenBoardDeserializer(), new FenStateDeserializer());
         serializer = new FenPositionSerializer(new FenBoardSerializer(), new FenStateSerializer());
     }
@@ -48,14 +49,14 @@ class MoveApplierTest {
     @DisplayName("Un movimiento de las blancas pasa el turno a las negras y no sube el número de jugada")
     void whiteMoveChangesTurnAndKeepsFullMoveNumber() {
         assertThat(apply(INITIAL, "e2", "e4"))
-                .isEqualTo("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1");
+                .isEqualTo("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1");
     }
 
     @Test
     @DisplayName("Un movimiento de las negras pasa el turno a las blancas y sube el número de jugada")
     void blackMoveChangesTurnAndIncrementsFullMoveNumber() {
-        assertThat(apply("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1", "e7", "e5"))
-                .isEqualTo("rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2");
+        assertThat(apply("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1", "e7", "e5"))
+                .isEqualTo("rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2");
     }
 
     @Test

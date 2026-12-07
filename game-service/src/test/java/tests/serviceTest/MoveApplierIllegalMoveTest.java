@@ -10,6 +10,7 @@ import software.ulpgc.chess.application.model.position.Move;
 import software.ulpgc.chess.application.model.position.Position;
 import software.ulpgc.chess.application.model.board.Square;
 import software.ulpgc.chess.application.domain.service.CastlingMoveGenerator;
+import software.ulpgc.chess.application.domain.service.EnPassantMoveGenerator;
 import software.ulpgc.chess.application.domain.service.GameRules;
 import software.ulpgc.chess.application.domain.service.MoveApplier;
 import software.ulpgc.chess.application.domain.service.MoveGenerate;
@@ -29,7 +30,7 @@ class MoveApplierIllegalMoveTest {
 
     @BeforeEach
     void setUp() {
-        applier = new MoveApplier(new GameRules(new MoveGenerate(new PawnMoveGenerate()), new CastlingMoveGenerator()));
+        applier = new MoveApplier(new GameRules(new MoveGenerate(new PawnMoveGenerate()), new CastlingMoveGenerator(), new EnPassantMoveGenerator()));
         deserializer = new FenPositionDeserializer(new FenBoardDeserializer(), new FenStateDeserializer());
     }
 

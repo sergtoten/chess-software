@@ -5,6 +5,7 @@ import io.javalin.config.JavalinConfig;
 import io.javalin.http.Context;
 import software.ulpgc.chess.application.UseCase;
 import software.ulpgc.chess.application.domain.service.CastlingMoveGenerator;
+import software.ulpgc.chess.application.domain.service.EnPassantMoveGenerator;
 import software.ulpgc.chess.application.domain.service.DisconnectionPolicy;
 import software.ulpgc.chess.application.domain.service.GameRules;
 import software.ulpgc.chess.application.domain.service.MoveApplier;
@@ -94,7 +95,7 @@ public class Main {
     }
 
     private static GameRules gameRules() {
-        return new GameRules(new MoveGenerate(new PawnMoveGenerate()), new CastlingMoveGenerator());
+        return new GameRules(new MoveGenerate(new PawnMoveGenerate()), new CastlingMoveGenerator(), new EnPassantMoveGenerator());
     }
 
     private static GameEventPublisher eventPublisher(File lakeDir) {

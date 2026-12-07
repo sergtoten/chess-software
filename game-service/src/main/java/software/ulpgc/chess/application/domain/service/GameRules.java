@@ -15,10 +15,13 @@ public class GameRules {
 
     private final MoveGenerate moveGenerate;
     private final CastlingMoveGenerator castlingMoveGenerator;
+    private final EnPassantMoveGenerator enPassantMoveGenerator;
 
-    public GameRules(MoveGenerate moveGenerate, CastlingMoveGenerator castlingMoveGenerator) {
+    public GameRules(MoveGenerate moveGenerate, CastlingMoveGenerator castlingMoveGenerator,
+                     EnPassantMoveGenerator enPassantMoveGenerator) {
         this.moveGenerate = moveGenerate;
         this.castlingMoveGenerator = castlingMoveGenerator;
+        this.enPassantMoveGenerator = enPassantMoveGenerator;
     }
 
     public GameStatus statusOf(Board board, Color turn, State state) {
@@ -32,6 +35,7 @@ public class GameRules {
         List<Move> legalMoves = new ArrayList<>();
         List<Move> moves = new ArrayList<>(moveGenerate.movesOf(board, turn));
         moves.addAll(castlingLegalMoves(board, turn, state));
+        moves.addAll(enPassantMoveGenerator.enPassantMoves(board, turn, state));
         for (Move move : moves) {
             Board resultBoard = board.move(move.from(), move.to());
             if (isKingSafe(resultBoard, turn)) legalMoves.add(move);

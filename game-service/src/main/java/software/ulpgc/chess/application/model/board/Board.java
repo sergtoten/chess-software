@@ -14,6 +14,9 @@ public record Board(Map<Square, Piece> pieces) {
         if (movingPiece.isKing() && Math.abs(from.file().ordinal() - to.file().ordinal()) > 1) {
             moveCastlingRook(newPieces, from, to);
         }
+        if (isEnPassantCapture(movingPiece, from, to)) {
+            newPieces.remove(new Square(to.file(), from.rank()));   // el peón capturado está al lado, no en el destino
+        }
         newPieces.put(to, movingPiece);
         return new Board(Map.copyOf(newPieces));
     }
@@ -22,6 +25,11 @@ public record Board(Map<Square, Piece> pieces) {
         Map<Square, Piece> newPieces = new HashMap<>(this.pieces);
         newPieces.put(to, piece);
         return new Board(Map.copyOf(newPieces));
+    }
+
+    /** Un peón que cambia de columna hacia una casilla vacía solo puede estar capturando al paso. */
+    private boolean isEnPassantCapture(Piece movingPiece, Square from, Square to) {
+        return movingPiece.isPawn() && from.file() != to.file() && pieces.get(to) == null;
     }
 
     private void moveCastlingRook(Map<Square, Piece> newPieces, Square from, Square to) {

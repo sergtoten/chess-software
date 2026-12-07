@@ -5,6 +5,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import software.ulpgc.chess.application.UseCase;
 import software.ulpgc.chess.application.domain.service.CastlingMoveGenerator;
+import software.ulpgc.chess.application.domain.service.EnPassantMoveGenerator;
 import software.ulpgc.chess.application.domain.service.GameRules;
 import software.ulpgc.chess.application.domain.service.MoveGenerate;
 import software.ulpgc.chess.application.domain.service.PawnMoveGenerate;
@@ -49,7 +50,7 @@ class LegalMovesUseCaseTest {
     private final FenPositionDeserializer fen =
             new FenPositionDeserializer(new FenBoardDeserializer(), new FenStateDeserializer());
     private final GameJsonDeserializer deserializer = new GameJsonDeserializer(fen);
-    private final GameRules rules = new GameRules(new MoveGenerate(new PawnMoveGenerate()), new CastlingMoveGenerator());
+    private final GameRules rules = new GameRules(new MoveGenerate(new PawnMoveGenerate()), new CastlingMoveGenerator(), new EnPassantMoveGenerator());
     private final LegalMovesUseCase useCase = new LegalMovesUseCase(TestLoaders.withoutTimeout(store, () -> JOINED), new MovesJsonSerializer(), rules);
 
     private static Game waitingGame() {

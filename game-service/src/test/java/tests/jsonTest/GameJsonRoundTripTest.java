@@ -74,6 +74,19 @@ class GameJsonRoundTripTest {
     }
 
     @Test
+    @DisplayName("La casilla al paso se guarda en el FEN de la partida y vuelve igual")
+    void enPassantSquareRoundTrip() {
+        Game game = playing().withMove(move("e2", "e4"),
+                fen.deserialize("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1"),
+                GameStatus.Ongoing, JOINED, Optional.empty());
+
+        assertThat(serializer.serialize(game)).contains("KQkq e3 0 1");
+        Game back = roundTrip(game);
+        assertThat(back).isEqualTo(game);
+        assertThat(back.position().state().onPassant()).contains(Square.at("e3"));
+    }
+
+    @Test
     @DisplayName("Una partida recién creada (Waiting, un solo jugador) vuelve igual")
     void newGame() {
         Game game = Game.start("game-1", "ROOM42", CREATOR, Color.Black, CREATED);
