@@ -5,8 +5,10 @@ services:
     build: ./game-service
     environment:
       DATA_DIR: /data
+      LOG_DIR: /logs
     volumes:
       - games-data:/data
+      - "./logs:/logs"
 
   frontend:
     image: nginx:stable
@@ -52,6 +54,9 @@ services:
       DB_URL: jdbc:mysql://mysql-db:3306/${MYSQL_DATABASE}
       DB_USER: register
       DB_PASSWORD: ${REGISTER_DB_PASSWORD:?falta REGISTER_DB_PASSWORD en .env}
+      LOG_DIR: /logs
+    volumes:
+      - "./logs:/logs"
     depends_on:
       mysql-db:
         condition: service_healthy
@@ -62,6 +67,9 @@ services:
       DB_URL: jdbc:mysql://mysql-db:3306/${MYSQL_DATABASE}
       DB_USER: login
       DB_PASSWORD: ${LOGIN_DB_PASSWORD:?falta LOGIN_DB_PASSWORD en .env}
+      LOG_DIR: /logs
+    volumes:
+      - "./logs:/logs"
     depends_on:
       mysql-db:
         condition: service_healthy

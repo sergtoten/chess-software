@@ -46,3 +46,7 @@ build/
 
 ### Mac OS ###
 .DS_Store
+
+### Logs (en Docker se montan en ./logs) ###
+logs/
+

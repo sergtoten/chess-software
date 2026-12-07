@@ -1,6 +1,3 @@
--- Se ejecuta una sola vez, cuando el volumen de MySQL está vacío (docker compose down -v para repetirlo).
--- MySQL lo ejecuta como root sobre la base MYSQL_DATABASE.
-
 CREATE TABLE sessions (
     token      CHAR(64)  PRIMARY KEY,
     user_id    CHAR(36)  NOT NULL,
