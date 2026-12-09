@@ -1,7 +1,6 @@
 package software.ulpgc.chess.infrastructure.adapters.serializer;
 
 import software.ulpgc.chess.application.model.board.Piece;
-import software.ulpgc.chess.application.model.board.Square;
 import software.ulpgc.chess.application.model.game.PlayedMove;
 import software.ulpgc.chess.application.model.position.Move;
 
@@ -17,14 +16,10 @@ public class UciMoves {
 
     public static String toText(PlayedMove played) {
         Move move = played.move();
-        return square(move.from()) + square(move.to()) + played.promotion().map(UciMoves::promotionLetter).orElse("");
+        return move.from().name() + move.to().name() + played.promotion().map(UciMoves::promotionLetter).orElse("");
     }
     private static String promotionLetter(Piece piece) {
         return PROMOTION_LETTERS.get(piece);
-    }
-
-    private static String square(Square square) {
-        return "" + square.file().symbol() + square.rank().symbol();
     }
 
 

@@ -4,46 +4,44 @@ import java.util.HashMap;
 import java.util.Map;
 
 public record Board(Map<Square, Piece> pieces) {
+
     public static Board initial() {
         return new Board(initialMap());
     }
 
     public Board move(Square from, Square to) {
-        Map<Square, Piece> newPieces = new HashMap<>(this.pieces);
+        Map<Square, Piece> newPieces = new HashMap<>(pieces);
         Piece movingPiece = newPieces.remove(from);
-        if (movingPiece.isKing() && Math.abs(from.file().ordinal() - to.file().ordinal()) > 1) {
-            moveCastlingRook(newPieces, from, to);
-        }
-        if (isEnPassantCapture(movingPiece, from, to)) {
-            newPieces.remove(new Square(to.file(), from.rank()));   // el peón capturado está al lado, no en el destino
-        }
+        if (isCastling(movingPiece, from, to)) moveCastlingRook(newPieces, from, to);
+        if (isEnPassantCapture(movingPiece, from, to)) newPieces.remove(new Square(to.file(), from.rank()));
         newPieces.put(to, movingPiece);
         return new Board(Map.copyOf(newPieces));
     }
 
     public Board promote(Square to, Piece piece) {
-        Map<Square, Piece> newPieces = new HashMap<>(this.pieces);
+        Map<Square, Piece> newPieces = new HashMap<>(pieces);
         newPieces.put(to, piece);
         return new Board(Map.copyOf(newPieces));
     }
 
-    /** Un peón que cambia de columna hacia una casilla vacía solo puede estar capturando al paso. */
+    public Piece pieceAt(Square square) {
+        return pieces.get(square);
+    }
+
+    private boolean isCastling(Piece movingPiece, Square from, Square to) {
+        return movingPiece.isKing() && from.file() == File.E && (to.file() == File.G || to.file() == File.C);
+    }
+
     private boolean isEnPassantCapture(Piece movingPiece, Square from, Square to) {
-        return movingPiece.isPawn() && from.file() != to.file() && pieces.get(to) == null;
+        return movingPiece.isPawn() && from.file() != to.file() && pieceAt(to) == null;
     }
 
     private void moveCastlingRook(Map<Square, Piece> newPieces, Square from, Square to) {
-        int rank = from.rank().ordinal();
-        if (from.file().ordinal() > to.file().ordinal()) {
-            Piece rook = newPieces.remove(Square.at(to.file().ordinal() - 2, rank));
-            Square rookTo = Square.at(to.file().ordinal() + 1, rank);
-            newPieces.put(rookTo, rook);
-        }
-        else {
-            Piece rook = newPieces.remove(Square.at(to.file().ordinal() + 1, rank));
-            Square rookTo = Square.at(to.file().ordinal() - 1, rank);
-            newPieces.put(rookTo, rook);
-        }
+        boolean isLong = to.file() == File.C;
+        File rookFrom = isLong ? File.A : File.H;
+        File rookTo = isLong ? File.D : File.F;
+        Piece rook = newPieces.remove(new Square(rookFrom, from.rank()));
+        newPieces.put(new Square(rookTo, from.rank()), rook);
     }
 
     private static Map<Square, Piece> initialMap() {
@@ -89,9 +87,4 @@ public record Board(Map<Square, Piece> pieces) {
                 Map.entry(Square.at("h8"), Piece.BlackRook)
         );
     }
-
-    public Piece pieceAt(Square square) {
-        return pieces().get(square);
-    }
-
 }

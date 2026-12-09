@@ -2,7 +2,7 @@ package software.ulpgc.chess.application.domain.service;
 
 import software.ulpgc.chess.application.model.board.Board;
 import software.ulpgc.chess.application.model.board.Color;
-import software.ulpgc.chess.application.model.board.Piece;
+import software.ulpgc.chess.application.model.board.File;
 import software.ulpgc.chess.application.model.board.Square;
 import software.ulpgc.chess.application.model.game.GameStatus;
 import software.ulpgc.chess.application.model.position.Move;
@@ -48,26 +48,22 @@ public class GameRules {
                 .toList();
     }
 
-    private boolean isKingSafe(Board board, Color color) {
-        return moveGenerate.movesOf(board, color.oppositeColor())
-                .stream()
-                .noneMatch(move -> {
-                    Piece target = board.pieceAt(move.to());
-                    return target != null && target.isKing();
-                });
-    }
-
     private boolean isCastlingLegal(Board board, Color turn, Move move) {
         return isKingSafe(board, turn) && isPassingSquareSafe(board, turn, move);
     }
 
     private boolean isPassingSquareSafe(Board board, Color turn, Move move) {
-        Square passing = passingSquare(move);
-        return isKingSafe(board.move(move.from(), passing), turn);
+        return isKingSafe(board.move(move.from(), passingSquare(move)), turn);
     }
 
     private Square passingSquare(Move move) {
-        int file = (move.from().file().ordinal() + move.to().file().ordinal()) / 2;
-        return Square.at(file, move.from().rank().ordinal());
+        File passing = move.to().file() == File.G ? File.F : File.D;
+        return new Square(passing, move.from().rank());
+    }
+
+    private boolean isKingSafe(Board board, Color color) {
+        return moveGenerate.movesOf(board, color.oppositeColor()).stream()
+                .map(move -> board.pieceAt(move.to()))
+                .noneMatch(piece -> piece != null && piece.isKing());
     }
 }

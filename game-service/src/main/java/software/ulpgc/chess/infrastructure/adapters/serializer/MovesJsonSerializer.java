@@ -1,7 +1,6 @@
 package software.ulpgc.chess.infrastructure.adapters.serializer;
 
 import com.google.gson.Gson;
-import software.ulpgc.chess.application.model.board.Square;
 import software.ulpgc.chess.application.model.position.Move;
 import software.ulpgc.chess.application.ports.serializer.MovesSerializer;
 
@@ -22,10 +21,6 @@ public class MovesJsonSerializer implements MovesSerializer {
     }
 
     private String moveToText(Move move) {
-        return square(move.from()) + square(move.to());
-    }
-
-    private String square(Square square) {
-        return "" + square.file().symbol() + square.rank().symbol();
+        return move.from().name() + move.to().name();
     }
 }

@@ -19,7 +19,9 @@ public record State(
     }
 
     public static State initial() {
-        return new State(Color.White, Set.of(CastlingRight.values()), Optional.empty(), 0, 1);
+        return new State(Color.White,
+                Set.of(CastlingRight.values()),
+                Optional.empty(), 0, 1);
     }
 
 }

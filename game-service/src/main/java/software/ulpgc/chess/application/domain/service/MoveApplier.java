@@ -67,13 +67,13 @@ public class MoveApplier {
 
     private Optional<Square> enPassantAfter(Move move, Piece moved) {
         if (!isDoubleStep(move, moved)) return Optional.empty();
-        Rank skipped = moved.isWhite() ? Rank.R3 : Rank.R6;
+        Rank skipped = moved.color() == Color.White ? Rank.R3 : Rank.R6;
         return Optional.of(new Square(move.from().file(), skipped));
     }
 
     private boolean isDoubleStep(Move move, Piece moved) {
-        Rank start = moved.isWhite() ? Rank.R2 : Rank.R7;
-        Rank jump = moved.isWhite() ? Rank.R4 : Rank.R5;
+        Rank start = moved.color() == Color.White ? Rank.R2 : Rank.R7;
+        Rank jump = moved.color() == Color.White ? Rank.R4 : Rank.R5;
         return moved.isPawn() && move.from().rank() == start && move.to().rank() == jump;
     }
 
@@ -87,7 +87,7 @@ public class MoveApplier {
     }
 
     private boolean isPromotion(Piece piece, Square to) {
-        Rank lastRank = piece.isWhite() ? Rank.R8 : Rank.R1;
+        Rank lastRank = piece.color() == Color.White ? Rank.R8 : Rank.R1;
         return piece.isPawn() && to.rank() == lastRank;
     }
 

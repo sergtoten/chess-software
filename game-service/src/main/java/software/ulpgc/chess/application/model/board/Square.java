@@ -8,8 +8,10 @@ public record Square(File file, Rank rank) {
     }
 
     public static Square at(int i, int j) {
-        return new Square(File.values()[i],  Rank.values()[j]);
+        return new Square(File.values()[i], Rank.values()[j]);
     }
+
+    public String name() { return "" + file.symbol() + rank.symbol(); }
 
     public static boolean isInside(int file, int rank) {
         return (file >= 0 && file < 8) && (rank >= 0 && rank < 8);

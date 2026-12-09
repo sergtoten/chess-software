@@ -42,11 +42,7 @@ public class FenStateSerializer implements StateSerializer {
     }
 
     private String passant(Optional<Square> onPassant) {
-        return onPassant.stream().map(this::square).findFirst().orElse("-");
-    }
-
-    private String square(Square square) {
-        return "" + square.file().symbol() + square.rank().symbol();
+        return onPassant.stream().map(Square::name).findFirst().orElse("-");
     }
 
     private String castlingRight(Set<CastlingRight> castlings) {
