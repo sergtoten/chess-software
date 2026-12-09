@@ -104,13 +104,13 @@ class GameTest {
     }
 
     private Game afterLastMove(String fen, GameStatus status) {
-        return playing().withMove(move("a1", "a2"), this.fen.deserialize(fen), status, MOVED, Optional.empty());
+        return playing().withMove(played("a1", "a2"), this.fen.deserialize(fen), status, MOVED);
     }
 
     @Test
     @DisplayName("Un movimiento se añade al historial y actualiza posición, estado y última actividad")
     void moveIsRecorded() {
-        Game game = playing().withMove(move("e2", "e4"), fen.deserialize(AFTER_E4), GameStatus.Ongoing, MOVED, Optional.empty());
+        Game game = playing().withMove(played("e2", "e4"), fen.deserialize(AFTER_E4), GameStatus.Ongoing, MOVED);
         assertThat(game.moves()).containsExactly(played("e2", "e4"));
         assertThat(game.position()).isEqualTo(fen.deserialize(AFTER_E4));
         assertThat(game.status()).isEqualTo(GameStatus.Ongoing);
@@ -122,7 +122,7 @@ class GameTest {
     @DisplayName("Mover no modifica la partida original")
     void moveDoesNotModifyOriginalGame() {
         Game before = playing();
-        before.withMove(move("e2", "e4"), fen.deserialize(AFTER_E4), GameStatus.Ongoing, MOVED, Optional.empty());
+        before.withMove(played("e2", "e4"), fen.deserialize(AFTER_E4), GameStatus.Ongoing, MOVED);
         assertThat(before.moves()).isEmpty();
         assertThat(before.position()).isEqualTo(Position.initial());
     }
@@ -131,8 +131,8 @@ class GameTest {
     @DisplayName("Los movimientos quedan en el historial en el orden en que se hicieron")
     void movesAreKeptInOrder() {
         Game game = playing()
-                .withMove(move("e2", "e4"), fen.deserialize(AFTER_E4), GameStatus.Ongoing, MOVED, Optional.empty())
-                .withMove(move("e7", "e5"), fen.deserialize(AFTER_E5), GameStatus.Ongoing, MOVED, Optional.empty());
+                .withMove(played("e2", "e4"), fen.deserialize(AFTER_E4), GameStatus.Ongoing, MOVED)
+                .withMove(played("e7", "e5"), fen.deserialize(AFTER_E5), GameStatus.Ongoing, MOVED);
         assertThat(game.moves()).containsExactly(played("e2", "e4"), played("e7", "e5"));
     }
 

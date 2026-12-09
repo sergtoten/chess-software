@@ -11,6 +11,10 @@ public record Square(File file, Rank rank) {
         return new Square(File.values()[i],  Rank.values()[j]);
     }
 
+    public static boolean isInside(int file, int rank) {
+        return (file >= 0 && file < 8) && (rank >= 0 && rank < 8);
+    }
+
     private static Rank rankIn(String square) {
         return rankIn(square.charAt(1));
     }
@@ -31,9 +35,5 @@ public record Square(File file, Rank rank) {
                 .filter(file -> file.symbol() == c)
                 .findFirst()
                 .orElse(null);
-    }
-
-    public static boolean isInside(int file, int rank) {
-        return (file >= 0 && file < 8) && (rank >= 0 && rank < 8);
     }
 }

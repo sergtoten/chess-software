@@ -1,5 +1,6 @@
 package software.ulpgc.chess.application.usecases;
 
+import software.ulpgc.chess.application.model.game.PlayedMove;
 import software.ulpgc.chess.application.usecases.input.GameIdReader;
 import software.ulpgc.chess.application.usecases.input.MoveReader;
 import software.ulpgc.chess.application.usecases.input.PlayerReader;
@@ -62,7 +63,7 @@ public class UpdateGameUseCase implements UseCase {
         Optional<Color> color = game.colorOf(player.get().id());
         if (color.isEmpty()) return UseCaseOutput.error(403, "not a player of this game");
         Color mover = color.get();
-        if (mover != game.position().turn()) return UseCaseOutput.error(409, "not your turn");
+        if (mover != game.turn()) return UseCaseOutput.error(409, "not your turn");
         Optional<Game> moved = play(game, mover, request.get());
         if (moved.isEmpty()) return UseCaseOutput.error(422, "illegal move");
         Game next = moved.get();
@@ -94,6 +95,7 @@ public class UpdateGameUseCase implements UseCase {
         if (next.isEmpty()) return Optional.empty();
         Position nextPosition = next.get();
         GameStatus status = rules.statusOf(nextPosition.board(), nextPosition.turn(), nextPosition.state());
-        return Optional.of(game.withMove(request.move(), nextPosition, status, clock.now(), promotion));
+        PlayedMove playedMove = new PlayedMove(request.move(), promotion);
+        return Optional.of(game.withMove(playedMove, nextPosition, status, clock.now()));
     }
 }

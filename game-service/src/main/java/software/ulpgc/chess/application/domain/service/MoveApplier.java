@@ -1,22 +1,30 @@
 package software.ulpgc.chess.application.domain.service;
 
 import software.ulpgc.chess.application.domain.IllegalMoveException;
-import software.ulpgc.chess.application.model.board.*;
+import software.ulpgc.chess.application.model.board.Board;
+import software.ulpgc.chess.application.model.board.Color;
+import software.ulpgc.chess.application.model.board.Piece;
+import software.ulpgc.chess.application.model.board.Rank;
+import software.ulpgc.chess.application.model.board.Square;
 import software.ulpgc.chess.application.model.position.CastlingRight;
 import software.ulpgc.chess.application.model.position.Move;
 import software.ulpgc.chess.application.model.position.Position;
 import software.ulpgc.chess.application.model.position.State;
 
 import java.util.EnumSet;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
 public class MoveApplier {
 
-    private static final Square A1 = Square.at("a1");
-    private static final Square H1 = Square.at("h1");
-    private static final Square A8 = Square.at("a8");
-    private static final Square H8 = Square.at("h8");
+    private static final Map<Square, CastlingRight> CORNER_RIGHTS = Map.of(
+            Square.at("a1"), CastlingRight.WhiteLong, Square.at("h1"), CastlingRight.WhiteShort,
+            Square.at("a8"), CastlingRight.BlackLong, Square.at("h8"), CastlingRight.BlackShort);
+
+    private static final Map<Color, Set<CastlingRight>> KING_RIGHTS = Map.of(
+            Color.White, Set.of(CastlingRight.WhiteShort, CastlingRight.WhiteLong),
+            Color.Black, Set.of(CastlingRight.BlackShort, CastlingRight.BlackLong));
 
     private final GameRules gameRules;
 
@@ -30,10 +38,7 @@ public class MoveApplier {
 
     public Position applyMove(Position position, Move move, Optional<Piece> promotion) {
         Board board = position.board();
-        Color turn = position.turn();
-        if (!gameRules.legalMoves(board, turn, position.state()).contains(move)) {
-            throw new IllegalMoveException("Movimiento ilegal");
-        }
+        if (!gameRules.legalMoves(board, position.turn(), position.state()).contains(move)) throw new IllegalMoveException("Illegal move");
         Piece moved = board.pieceAt(move.from());
         Piece captured = board.pieceAt(move.to());
         State nextState = nextState(position.state(), move, moved, captured);
@@ -43,22 +48,13 @@ public class MoveApplier {
 
     private Board applyPromotion(Board movedBoard, Move move, Piece moved, Optional<Piece> promotion) {
         if (!isPromotion(moved, move.to())) {
-            if (promotion.isPresent()) throw new IllegalMoveException("Promoción en un movimiento que no promociona");
+            if (promotion.isPresent()) throw new IllegalMoveException("Promotion within a movement that does not promote");
             return movedBoard;
         }
         Piece piece = promotion
                 .filter(chosen -> isValidPromotion(chosen, moved.color()))
-                .orElseThrow(() -> new IllegalMoveException("Promoción inválida"));
+                .orElseThrow(() -> new IllegalMoveException("Invalid promotion"));
         return movedBoard.promote(move.to(), piece);
-    }
-
-    private boolean isPromotion(Piece piece, Square to) {
-        Rank lastRank = piece.isWhite() ? Rank.R8 : Rank.R1;
-        return piece.isPawn() && to.rank() == lastRank;
-    }
-
-    private boolean isValidPromotion(Piece piece, Color turn) {
-        return piece.color() == turn && !piece.isPawn() && !piece.isKing();
     }
 
     private State nextState(State current, Move move, Piece moved, Piece captured) {
@@ -69,37 +65,33 @@ public class MoveApplier {
         return new State(turn.oppositeColor(), castlings, enPassantAfter(move, moved), halfMoveClock, fullMoveNumber);
     }
 
-    /** Si un peón avanza dos casillas, la que salta queda disponible para comer al paso en la jugada siguiente. */
     private Optional<Square> enPassantAfter(Move move, Piece moved) {
-        int fromRank = move.from().rank().ordinal();
-        int toRank = move.to().rank().ordinal();
-        if (!moved.isPawn() || Math.abs(toRank - fromRank) != 2) return Optional.empty();
-        return Optional.of(Square.at(move.from().file().ordinal(), (fromRank + toRank) / 2));
+        if (!isDoubleStep(move, moved)) return Optional.empty();
+        Rank skipped = moved.isWhite() ? Rank.R3 : Rank.R6;
+        return Optional.of(new Square(move.from().file(), skipped));
+    }
+
+    private boolean isDoubleStep(Move move, Piece moved) {
+        Rank start = moved.isWhite() ? Rank.R2 : Rank.R7;
+        Rank jump = moved.isWhite() ? Rank.R4 : Rank.R5;
+        return moved.isPawn() && move.from().rank() == start && move.to().rank() == jump;
     }
 
     private Set<CastlingRight> castlingsAfter(Set<CastlingRight> current, Move move, Piece moved) {
         Set<CastlingRight> castlings = EnumSet.noneOf(CastlingRight.class);
         castlings.addAll(current);
-        if (moved.isKing()) removeKingCastlings(castlings, moved.color());
-        removeIfCorner(castlings, move.from());
-        removeIfCorner(castlings, move.to());
+        if (moved.isKing()) castlings.removeAll(KING_RIGHTS.get(moved.color()));
+        castlings.remove(CORNER_RIGHTS.get(move.from()));
+        castlings.remove(CORNER_RIGHTS.get(move.to()));
         return castlings;
     }
 
-    private void removeKingCastlings(Set<CastlingRight> castlings, Color color) {
-        if (color == Color.White) {
-            castlings.remove(CastlingRight.WhiteShort);
-            castlings.remove(CastlingRight.WhiteLong);
-        } else {
-            castlings.remove(CastlingRight.BlackShort);
-            castlings.remove(CastlingRight.BlackLong);
-        }
+    private boolean isPromotion(Piece piece, Square to) {
+        Rank lastRank = piece.isWhite() ? Rank.R8 : Rank.R1;
+        return piece.isPawn() && to.rank() == lastRank;
     }
 
-    private void removeIfCorner(Set<CastlingRight> castlings, Square square) {
-        if (square.equals(A1)) castlings.remove(CastlingRight.WhiteLong);
-        if (square.equals(H1)) castlings.remove(CastlingRight.WhiteShort);
-        if (square.equals(A8)) castlings.remove(CastlingRight.BlackLong);
-        if (square.equals(H8)) castlings.remove(CastlingRight.BlackShort);
+    private boolean isValidPromotion(Piece piece, Color color) {
+        return piece.color() == color && !piece.isPawn() && !piece.isKing();
     }
 }

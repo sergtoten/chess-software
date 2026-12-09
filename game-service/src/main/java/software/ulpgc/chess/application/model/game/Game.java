@@ -1,8 +1,6 @@
 package software.ulpgc.chess.application.model.game;
 
 import software.ulpgc.chess.application.model.board.Color;
-import software.ulpgc.chess.application.model.board.Piece;
-import software.ulpgc.chess.application.model.position.Move;
 import software.ulpgc.chess.application.model.position.Position;
 
 import java.time.Instant;
@@ -26,39 +24,46 @@ public record Game(
         moves = List.copyOf(moves);
     }
 
-    public static Game start(String  id, String roomCode, Player creator, Color creatorColor, Instant now) {
+    public static Game start(String id, String roomCode, Player creator, Color creatorColor, Instant now) {
         Optional<Player> white = colorCreator(creatorColor, Color.White, creator);
         Optional<Player> black = colorCreator(creatorColor, Color.Black, creator);
         return new Game(id, roomCode, white, black, Position.initial(), List.of(), GameStatus.Waiting, Optional.empty(), now, now);
     }
 
     public Game join(Player guest, Instant now) {
-        Optional<Player> white = colorGuest(white(), guest);
-        Optional<Player> black = colorGuest(black(), guest);
-        return new Game(id(), roomCode(), white, black, position(), moves(), GameStatus.Ongoing, result(), createdAt(), now);
+        Optional<Player> whitePlayer = colorGuest(white, guest);
+        Optional<Player> blackPlayer = colorGuest(black, guest);
+        return new Game(id, roomCode, whitePlayer, blackPlayer, position, moves, GameStatus.Ongoing, result, createdAt, now);
     }
 
-    public Game withMove(Move move, Position nextPosition, GameStatus newStatus, Instant now, Optional<Piece> promotion) {
+    public Game withMove(PlayedMove playedMove, Position nextPosition, GameStatus newStatus, Instant now) {
         List<PlayedMove> newMoves = new ArrayList<>(moves);
-        newMoves.add(new PlayedMove(move, promotion));
+        newMoves.add(playedMove);
         Optional<GameResult> newResult = resultOf(newStatus, nextPosition.turn());
-        return new Game(id(), roomCode(), white(), black(), nextPosition, newMoves, newStatus, newResult, createdAt(), now);
+        return new Game(id, roomCode, white, black, nextPosition, newMoves, newStatus, newResult, createdAt, now);
     }
 
     public Game resign(Color loser, Instant now) {
-        Optional<GameResult> finalResult = resultOf(GameStatus.Resigned, loser);
-        return new Game(id(), roomCode(), white(), black(), position(), moves(), GameStatus.Resigned, finalResult, createdAt(), now);
+        return finish(GameStatus.Resigned, loser, now);
     }
 
     public Game abandon(Color loser, Instant endedAt) {
-        Optional<GameResult> finalResult = resultOf(GameStatus.Abandoned, loser);
-        return new Game(id(), roomCode(), white(), black(), position(), moves(), GameStatus.Abandoned, finalResult, createdAt(), endedAt);
+        return finish(GameStatus.Abandoned, loser, endedAt);
+    }
+
+    public Color turn() {
+        return position.turn();
     }
 
     public Optional<Color> colorOf(String playerId) {
         if (sits(white, playerId)) return Optional.of(Color.White);
         if (sits(black, playerId)) return Optional.of(Color.Black);
         return Optional.empty();
+    }
+
+    private Game finish(GameStatus status, Color loser, Instant endedAt) {
+        Optional<GameResult> finalResult = resultOf(status, loser);
+        return new Game(id, roomCode, white, black, position, moves, status, finalResult, createdAt, endedAt);
     }
 
     private static boolean sits(Optional<Player> seat, String playerId) {
@@ -80,5 +85,4 @@ public record Game(
     private static Optional<Player> colorGuest(Optional<Player> player, Player guest) {
         return player.isEmpty() ? Optional.of(guest) : player;
     }
-
 }

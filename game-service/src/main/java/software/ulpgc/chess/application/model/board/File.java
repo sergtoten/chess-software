@@ -1,5 +1,7 @@
 package software.ulpgc.chess.application.model.board;
 
+import java.util.Optional;
+
 public enum File {
     A('a'), B('b'), C('c'),
     D('d'), E('e'), F('f'),
@@ -13,5 +15,10 @@ public enum File {
 
     public char symbol() {
         return this.symbol;
+    }
+
+    public Optional<File> shift(int delta) {
+        int index = ordinal() + delta;
+        return index >= 0 && index < values().length ? Optional.of(values()[index]) : Optional.empty();
     }
 }

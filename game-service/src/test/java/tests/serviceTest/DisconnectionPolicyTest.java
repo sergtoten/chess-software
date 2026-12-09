@@ -8,6 +8,7 @@ import software.ulpgc.chess.application.model.board.Square;
 import software.ulpgc.chess.application.model.game.Game;
 import software.ulpgc.chess.application.model.game.GameResult;
 import software.ulpgc.chess.application.model.game.GameStatus;
+import software.ulpgc.chess.application.model.game.PlayedMove;
 import software.ulpgc.chess.application.model.game.Player;
 import software.ulpgc.chess.application.model.position.Move;
 import software.ulpgc.chess.application.model.position.Position;
@@ -40,8 +41,8 @@ class DisconnectionPolicyTest {
     }
 
     private static Game withStatus(GameStatus status) {
-        Move e2e4 = new Move(Square.at("e2"), Square.at("e4"));
-        return ongoing().withMove(e2e4, Position.initial(), status, T0, Optional.empty());
+        PlayedMove e2e4 = new PlayedMove(new Move(Square.at("e2"), Square.at("e4")), Optional.empty());
+        return ongoing().withMove(e2e4, Position.initial(), status, T0);
     }
 
     @Test

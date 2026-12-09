@@ -12,7 +12,6 @@ public class DisconnectionPolicy {
 
     private final Duration limit;
 
-
     public DisconnectionPolicy(Duration limit) {
         this.limit = limit;
     }
@@ -21,7 +20,7 @@ public class DisconnectionPolicy {
         if (game.status() != GameStatus.Ongoing && game.status() != GameStatus.Check) return Optional.empty();
         Instant white = whiteSeen.orElse(game.lastActivity());
         Instant black = blackSeen.orElse(game.lastActivity());
-        Color loser = loserOf(white, black, game.position().turn());
+        Color loser = loserOf(white, black, game.turn());
         Instant lastSeen = loser == Color.White ? white : black;
         if (!isExpired(lastSeen, now)) return Optional.empty();
         Instant deadline = lastSeen.plus(limit);

@@ -9,21 +9,23 @@ import software.ulpgc.chess.application.model.position.Move;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
 
 public class PawnMoveGenerate {
 
-    private static final int[] PAWN_CAPTURE_FILES = {1, -1};
+    private static final List<Integer> CAPTURE_SIDES = List.of(1, -1);
 
     public List<Move> pawnMoves(Board board, Square source, Piece pawn) {
         int direction = pawn.color() == Color.White ? 1 : -1;
         Rank startRank = pawn.color() == Color.White ? Rank.R2 : Rank.R7;
-        List<Move> moves = new ArrayList<>();
-        moves.addAll(pawnAdvances(board, source, direction, startRank));
-        moves.addAll(pawnCaptures(board, source, pawn, direction));
-        return moves;
+        return Stream.concat(
+                        advances(board, source, direction, startRank).stream(),
+                        captures(board, source, pawn.color(), direction).stream())
+                .toList();
     }
 
-    private List<Move> pawnAdvances(Board board, Square source, int direction, Rank startRank) {
+    private List<Move> advances(Board board, Square source, int direction, Rank startRank) {
         List<Move> moves = new ArrayList<>();
         int file = source.file().ordinal();
         int maxSteps = source.rank() == startRank ? 2 : 1;
@@ -37,16 +39,21 @@ public class PawnMoveGenerate {
         return moves;
     }
 
-    private List<Move> pawnCaptures(Board board, Square source, Piece pawn, int direction) {
-        List<Move> moves = new ArrayList<>();
-        int rank = source.rank().ordinal() + direction;
-        for (int side : PAWN_CAPTURE_FILES) {
-            int file = source.file().ordinal() + side;
-            if (!Square.isInside(file, rank)) continue;
-            Square target = Square.at(file, rank);
-            Piece found = board.pieceAt(target);
-            if (found != null && found.color() != pawn.color()) moves.add(new Move(source, target));
-        }
-        return moves;
+    private List<Move> captures(Board board, Square source, Color color, int direction) {
+        return CAPTURE_SIDES.stream()
+                .map(side -> diagonal(source, side, direction))
+                .flatMap(Optional::stream)
+                .filter(target -> isEnemyOf(board.pieceAt(target), color))
+                .map(target -> new Move(source, target))
+                .toList();
+    }
+
+    private Optional<Square> diagonal(Square source, int side, int direction) {
+        return source.file().shift(side)
+                .flatMap(file -> source.rank().shift(direction).map(rank -> new Square(file, rank)));
+    }
+
+    private boolean isEnemyOf(Piece piece, Color color) {
+        return piece != null && piece.color() != color;
     }
 }

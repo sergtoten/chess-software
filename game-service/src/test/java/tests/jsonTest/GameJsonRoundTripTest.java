@@ -6,6 +6,7 @@ import software.ulpgc.chess.application.model.game.Game;
 import software.ulpgc.chess.application.model.game.GameResult;
 import software.ulpgc.chess.application.model.game.GameStatus;
 import software.ulpgc.chess.application.model.position.Move;
+import software.ulpgc.chess.application.model.game.PlayedMove;
 import software.ulpgc.chess.application.model.game.Player;
 import software.ulpgc.chess.application.model.board.Color;
 import software.ulpgc.chess.application.model.board.Piece;
@@ -41,8 +42,12 @@ class GameJsonRoundTripTest {
         return deserializer.deserialize(serializer.serialize(game));
     }
 
-    private Move move(String from, String to) {
-        return new Move(Square.at(from), Square.at(to));
+    private PlayedMove played(String from, String to) {
+        return new PlayedMove(new Move(Square.at(from), Square.at(to)), Optional.empty());
+    }
+
+    private PlayedMove promoted(String from, String to, Piece piece) {
+        return new PlayedMove(new Move(Square.at(from), Square.at(to)), Optional.of(piece));
     }
 
     private Game playing() {
@@ -52,8 +57,8 @@ class GameJsonRoundTripTest {
     @Test
     @DisplayName("Promoción de blancas: se guarda como \"a7a8q\" y vuelve como WhiteQueen")
     void whitePromotionRoundTrip() {
-        Game game = playing().withMove(move("a7", "a8"), fen.deserialize("Q3k3/8/8/8/8/8/8/4K3 b - - 0 1"),
-                GameStatus.Check, JOINED, Optional.of(Piece.WhiteQueen));
+        Game game = playing().withMove(promoted("a7", "a8", Piece.WhiteQueen),
+                fen.deserialize("Q3k3/8/8/8/8/8/8/4K3 b - - 0 1"), GameStatus.Check, JOINED);
 
         assertThat(serializer.serialize(game)).contains("\"moves\":[\"a7a8q\"]");
         Game back = roundTrip(game);
@@ -64,8 +69,8 @@ class GameJsonRoundTripTest {
     @Test
     @DisplayName("Promoción de negras: se guarda como \"h2h1n\" y vuelve como BlackKnight")
     void blackPromotionRoundTrip() {
-        Game game = playing().withMove(move("h2", "h1"), fen.deserialize("4k3/8/8/8/8/8/8/4K2n w - - 0 2"),
-                GameStatus.Ongoing, JOINED, Optional.of(Piece.BlackKnight));
+        Game game = playing().withMove(promoted("h2", "h1", Piece.BlackKnight),
+                fen.deserialize("4k3/8/8/8/8/8/8/4K2n w - - 0 2"), GameStatus.Ongoing, JOINED);
 
         assertThat(serializer.serialize(game)).contains("\"moves\":[\"h2h1n\"]");
         Game back = roundTrip(game);
@@ -76,9 +81,9 @@ class GameJsonRoundTripTest {
     @Test
     @DisplayName("La casilla al paso se guarda en el FEN de la partida y vuelve igual")
     void enPassantSquareRoundTrip() {
-        Game game = playing().withMove(move("e2", "e4"),
+        Game game = playing().withMove(played("e2", "e4"),
                 fen.deserialize("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1"),
-                GameStatus.Ongoing, JOINED, Optional.empty());
+                GameStatus.Ongoing, JOINED);
 
         assertThat(serializer.serialize(game)).contains("KQkq e3 0 1");
         Game back = roundTrip(game);
@@ -106,10 +111,10 @@ class GameJsonRoundTripTest {
     @DisplayName("Una partida terminada en jaque mate (mate del pastor invertido) vuelve igual, con su resultado")
     void checkmatedGame() {
         Game game = Game.start("game-1", "ROOM42", CREATOR, Color.White, CREATED).join(GUEST, JOINED)
-                .withMove(move("f2", "f3"), fen.deserialize("rnbqkbnr/pppppppp/8/8/8/5P2/PPPPP1PP/RNBQKBNR b KQkq - 0 1"), GameStatus.Ongoing, JOINED, Optional.empty())
-                .withMove(move("e7", "e5"), fen.deserialize("rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2"), GameStatus.Ongoing, JOINED, Optional.empty())
-                .withMove(move("g2", "g4"), fen.deserialize("rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2"), GameStatus.Ongoing, JOINED, Optional.empty())
-                .withMove(move("d8", "h4"), fen.deserialize("rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3"), GameStatus.Checkmate, JOINED, Optional.empty());
+                .withMove(played("f2", "f3"), fen.deserialize("rnbqkbnr/pppppppp/8/8/8/5P2/PPPPP1PP/RNBQKBNR b KQkq - 0 1"), GameStatus.Ongoing, JOINED)
+                .withMove(played("e7", "e5"), fen.deserialize("rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2"), GameStatus.Ongoing, JOINED)
+                .withMove(played("g2", "g4"), fen.deserialize("rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2"), GameStatus.Ongoing, JOINED)
+                .withMove(played("d8", "h4"), fen.deserialize("rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3"), GameStatus.Checkmate, JOINED);
 
         Game back = roundTrip(game);
 
@@ -123,7 +128,7 @@ class GameJsonRoundTripTest {
         Instant created = Instant.parse("2026-11-21T10:00:00.123Z");
         Instant moved = Instant.parse("2026-11-21T10:07:30.456Z");
         Game game = Game.start("game-1", "ROOM42", CREATOR, Color.White, created).join(GUEST, created)
-                .withMove(move("e2", "e4"), fen.deserialize("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"), GameStatus.Ongoing, moved, Optional.empty());
+                .withMove(played("e2", "e4"), fen.deserialize("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"), GameStatus.Ongoing, moved);
 
         Game back = roundTrip(game);
 
