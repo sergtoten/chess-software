@@ -5,19 +5,13 @@ import software.ulpgc.chess.application.model.board.Color;
 import software.ulpgc.chess.application.model.board.Square;
 import software.ulpgc.chess.application.model.position.State;
 import software.ulpgc.chess.application.ports.deserializer.StateDeserializer;
+import software.ulpgc.chess.infrastructure.adapters.FenSymbols;
 
-import java.util.*;
+import java.util.HashSet;
+import java.util.Optional;
+import java.util.Set;
 
 public class FenStateDeserializer implements StateDeserializer {
-
-    private static final Map<Character, Color> TURN_COLORS = Map.ofEntries(
-            Map.entry('w', Color.White), Map.entry('b', Color.Black)
-    );
-
-    private static final Map<Character, CastlingRight> CASTLING_RIGHT = Map.ofEntries(
-            Map.entry('K', CastlingRight.WhiteShort), Map.entry('q', CastlingRight.BlackLong),
-            Map.entry('k', CastlingRight.BlackShort), Map.entry('Q',  CastlingRight.WhiteLong)
-    );
 
     @Override
     public State deserialize(String value) {
@@ -37,8 +31,7 @@ public class FenStateDeserializer implements StateDeserializer {
     }
 
     private Optional<Square> onPassant(String s) {
-        if (s.equals("-")) {return Optional.empty();}
-        return Optional.of(Square.at(s));
+        return s.equals("-") ? Optional.empty() : Optional.of(Square.at(s));
     }
 
     private Set<CastlingRight> castlingRight(String s) {
@@ -50,10 +43,10 @@ public class FenStateDeserializer implements StateDeserializer {
     }
 
     private CastlingRight castlingRight(char c) {
-        return CASTLING_RIGHT.get(c);
+        return FenSymbols.CASTLING_BY_SYMBOL.get(c);
     }
 
     private Color colorTurn(char turn) {
-        return TURN_COLORS.get(turn);
+        return FenSymbols.TURN_BY_SYMBOL.get(turn);
     }
 }

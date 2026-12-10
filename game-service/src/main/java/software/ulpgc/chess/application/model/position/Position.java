@@ -13,4 +13,8 @@ public record Position(Board board, State state) {
         return state.turn();
     }
 
+    public int halfMoveClock() {
+        return state.halfMoveClock();
+    }
+
 }

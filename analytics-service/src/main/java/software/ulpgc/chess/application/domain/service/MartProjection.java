@@ -15,18 +15,8 @@ import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
-/**
- * Reglas de los data marts: qué cambia en cada mart con cada tipo de evento.
- * Solo depende del modelo (ni ficheros ni MySQL), así que se prueba sin nada alrededor.
- *
- *   GameCreated  → games_history: fila nueva (Waiting)
- *   PlayerJoined → games_history: rival y Ongoing
- *   MoveMade     → games_history: una jugada más y su estado
- *   GameFinished → games_history: resultado y fin; player_stats: los dos jugadores
- */
 public class MartProjection {
 
-    /** La partida tras el evento. Vacía si el evento es de una partida que no está en el mart. */
     public Optional<GameRecord> apply(Optional<GameRecord> current, LakeEvent event) {
         return switch (event) {
             case GameCreated e -> Optional.of(GameRecord.created(e.gameId(), e.playerId(), e.color(), e.occurredAt()));
@@ -36,7 +26,6 @@ public class MartProjection {
         };
     }
 
-    /** Estadísticas de los jugadores de una partida terminada, a partir de las que ya tenían. */
     public List<PlayerStats> statsAfter(GameRecord finished, Function<String, PlayerStats> currentStats) {
         if (finished.result().isEmpty()) return List.of();
         return Stream.of(Color.White, Color.Black)

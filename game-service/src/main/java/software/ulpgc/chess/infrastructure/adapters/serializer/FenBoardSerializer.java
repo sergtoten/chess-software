@@ -6,19 +6,10 @@ import software.ulpgc.chess.application.model.board.Piece;
 import software.ulpgc.chess.application.model.board.Rank;
 import software.ulpgc.chess.application.model.board.Square;
 import software.ulpgc.chess.application.ports.serializer.BoardSerializer;
-
-import java.util.Map;
+import software.ulpgc.chess.infrastructure.adapters.FenSymbols;
 
 public class FenBoardSerializer implements BoardSerializer {
 
-    private static final Map<Piece, Character> PIECES = Map.ofEntries(
-            Map.entry(Piece.WhitePawn, 'P'),   Map.entry(Piece.BlackPawn, 'p'),
-            Map.entry(Piece.WhiteKnight, 'N'), Map.entry(Piece.BlackKnight, 'n'),
-            Map.entry(Piece.WhiteBishop, 'B'), Map.entry(Piece.BlackBishop, 'b'),
-            Map.entry(Piece.WhiteRook, 'R'),   Map.entry(Piece.BlackRook, 'r'),
-            Map.entry(Piece.WhiteQueen, 'Q'),  Map.entry(Piece.BlackQueen, 'q'),
-            Map.entry(Piece.WhiteKing, 'K'),   Map.entry(Piece.BlackKing, 'k')
-    );
     @Override
     public String serialize(Board board) {
         StringBuilder fen = new StringBuilder();
@@ -36,20 +27,22 @@ public class FenBoardSerializer implements BoardSerializer {
             Piece piece = board.pieces().get(Square.at(file, rank));
             if (piece == null) {
                 empty++;
-            } else {
-                if (empty > 0) {
-                    row.append(empty);
-                    empty = 0;
-                }
-                row.append(pieceFor(piece));
+                continue;
             }
+            appendEmpty(row, empty);
+            empty = 0;
+            row.append(pieceFor(piece));
         }
-        if (empty > 0) row.append(empty);
+        appendEmpty(row, empty);
         return row.toString();
     }
 
+    private void appendEmpty(StringBuilder row, int empty) {
+        if (empty > 0) row.append(empty);
+    }
+
     private char pieceFor(Piece piece) {
-        return PIECES.get(piece);
+        return FenSymbols.PIECE_SYMBOLS.get(piece);
     }
 
 }

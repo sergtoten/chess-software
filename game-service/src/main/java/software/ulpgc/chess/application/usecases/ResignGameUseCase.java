@@ -44,7 +44,7 @@ public class ResignGameUseCase implements UseCase {
         if (!game.isInProgress()) return Failure.NOT_IN_PROGRESS.output();
         Optional<Color> color = game.colorOf(player.get().id());
         return color.map(loser -> resignAndRespond(game, loser))
-                .orElseGet(() -> Failure.NOT_A_PLAYER.output());
+                .orElseGet(Failure.NOT_A_PLAYER::output);
     }
 
     private Output resignAndRespond(Game game, Color loser) {

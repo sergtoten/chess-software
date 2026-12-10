@@ -5,23 +5,14 @@ import software.ulpgc.chess.application.model.board.Color;
 import software.ulpgc.chess.application.model.board.Square;
 import software.ulpgc.chess.application.model.position.State;
 import software.ulpgc.chess.application.ports.serializer.StateSerializer;
+import software.ulpgc.chess.infrastructure.adapters.FenSymbols;
 
 import java.util.Arrays;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 public class FenStateSerializer implements StateSerializer {
-
-    private static final Map<Color, Character> TURN_COLORS = Map.ofEntries(
-            Map.entry(Color.White, 'w'), Map.entry(Color.Black, 'b')
-    );
-
-    private static final Map<CastlingRight, Character>  CASTLING_RIGHTS = Map.ofEntries(
-            Map.entry(CastlingRight.WhiteShort, 'K'), Map.entry(CastlingRight.BlackShort, 'k'),
-            Map.entry(CastlingRight.WhiteLong, 'Q'), Map.entry(CastlingRight.BlackLong, 'q')
-    );
 
     @Override
     public String serialize(State state) {
@@ -29,8 +20,7 @@ public class FenStateSerializer implements StateSerializer {
     }
 
     private String fields(Color turn, Set<CastlingRight> castlings, Optional<Square> onPassant, int halfmove, int fullmove) {
-        String fields = colorTurn(turn) + " " + castlingRight(castlings) + " " + passant(onPassant) + " " + half(halfmove) + " " + full(fullmove);
-        return fields;
+        return colorTurn(turn) + " " + castlingRight(castlings) + " " + passant(onPassant) + " " + half(halfmove) + " " + full(fullmove);
     }
 
     private String full(int fullmove) {
@@ -49,11 +39,11 @@ public class FenStateSerializer implements StateSerializer {
         if (castlings.isEmpty()) return "-";
         return Arrays.stream(CastlingRight.values())
                 .filter(castlings::contains)
-                .map(CASTLING_RIGHTS::get)
+                .map(FenSymbols.CASTLING_SYMBOLS::get)
                 .map(String::valueOf)
                 .collect(Collectors.joining());
     }
     private String colorTurn(Color turn) {
-        return TURN_COLORS.get(turn).toString();
+        return FenSymbols.TURN_SYMBOLS.get(turn).toString();
     }
 }

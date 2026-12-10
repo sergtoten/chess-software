@@ -5,19 +5,12 @@ import software.ulpgc.chess.application.model.board.Piece;
 import software.ulpgc.chess.application.model.board.Rank;
 import software.ulpgc.chess.application.model.board.Square;
 import software.ulpgc.chess.application.ports.deserializer.BoardDeserializer;
+import software.ulpgc.chess.infrastructure.adapters.FenSymbols;
 
 import java.util.HashMap;
 import java.util.Map;
 
 public class FenBoardDeserializer implements BoardDeserializer {
-    private static final Map<Character, Piece> PIECES = Map.ofEntries(
-            Map.entry('P', Piece.WhitePawn),   Map.entry('p', Piece.BlackPawn),
-            Map.entry('N', Piece.WhiteKnight), Map.entry('n', Piece.BlackKnight),
-            Map.entry('B', Piece.WhiteBishop), Map.entry('b', Piece.BlackBishop),
-            Map.entry('R', Piece.WhiteRook),   Map.entry('r', Piece.BlackRook),
-            Map.entry('Q', Piece.WhiteQueen),  Map.entry('q', Piece.BlackQueen),
-            Map.entry('K', Piece.WhiteKing),   Map.entry('k', Piece.BlackKing)
-    );
 
     @Override
     public Board deserialize(String value) {
@@ -49,6 +42,6 @@ public class FenBoardDeserializer implements BoardDeserializer {
     }
 
     private Piece pieceFor(char c) {
-        return PIECES.get(c);
+        return FenSymbols.PIECE_BY_SYMBOL.get(c);
     }
 }

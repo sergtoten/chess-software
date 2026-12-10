@@ -59,7 +59,7 @@ public class UpdateGameUseCase implements UseCase {
         if (mover != game.turn()) return Failure.NOT_YOUR_TURN.output();
         return player.play(game, playedMove(request.get(), mover), clock.now())
                 .map(next -> updatedAndRespond(next, playerId, mover))
-                .orElseGet(() -> Failure.ILLEGAL_MOVE.output());
+                .orElseGet(Failure.ILLEGAL_MOVE::output);
     }
 
     private PlayedMove playedMove(MoveRequest request, Color mover) {

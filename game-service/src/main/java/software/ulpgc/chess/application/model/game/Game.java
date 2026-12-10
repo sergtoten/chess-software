@@ -27,14 +27,14 @@ public record Game(
     }
 
     public static Game start(String id, String roomCode, Player creator, Color creatorColor, Instant now) {
-        Optional<Player> white = colorCreator(creatorColor, Color.White, creator);
-        Optional<Player> black = colorCreator(creatorColor, Color.Black, creator);
+        Optional<Player> white = seatFor(creatorColor, Color.White, creator);
+        Optional<Player> black = seatFor(creatorColor, Color.Black, creator);
         return new Game(id, roomCode, white, black, Position.initial(), List.of(), GameStatus.Waiting, Optional.empty(), now, now);
     }
 
     public Game join(Player guest, Instant now) {
-        Optional<Player> whitePlayer = colorGuest(white, guest);
-        Optional<Player> blackPlayer = colorGuest(black, guest);
+        Optional<Player> whitePlayer = fillSeat(white, guest);
+        Optional<Player> blackPlayer = fillSeat(black, guest);
         return new Game(id, roomCode, whitePlayer, blackPlayer, position, moves, GameStatus.Ongoing, result, createdAt, now);
     }
 
@@ -42,7 +42,7 @@ public record Game(
         List<PlayedMove> newMoves = new ArrayList<>(moves);
         newMoves.add(playedMove);
         Optional<GameResult> newResult = resultOf(newStatus, nextPosition.turn());
-        return new Game(id, roomCode, white, black, nextPosition, newMoves, newStatus, newResult, createdAt, now);
+        return with(nextPosition, newMoves, newStatus, newResult, now);
     }
 
     public Game resign(Color loser, Instant now) {
@@ -58,12 +58,11 @@ public record Game(
     }
 
     public Game claimDraw(Instant endedAt) {
-        return new Game(id, roomCode, white, black, position, moves, GameStatus.DrawClaimed,
-                Optional.of(GameResult.Draw), createdAt, endedAt);
+        return with(position, moves, GameStatus.DrawClaimed, Optional.of(GameResult.Draw), endedAt);
     }
 
     public boolean canClaimDraw() {
-        return isInProgress() && position.state().halfMoveClock() >= HALF_MOVES_FOR_DRAW;
+        return isInProgress() && position.halfMoveClock() >= HALF_MOVES_FOR_DRAW;
     }
 
     public boolean isInProgress() {
@@ -80,9 +79,13 @@ public record Game(
         return Optional.empty();
     }
 
-    private Game finish(GameStatus status, Color loser, Instant endedAt) {
-        Optional<GameResult> finalResult = resultOf(status, loser);
-        return new Game(id, roomCode, white, black, position, moves, status, finalResult, createdAt, endedAt);
+    private Game finish(GameStatus endStatus, Color loser, Instant endedAt) {
+        return with(position, moves, endStatus, resultOf(endStatus, loser), endedAt);
+    }
+
+    private Game with(Position newPosition, List<PlayedMove> newMoves, GameStatus newStatus,
+                      Optional<GameResult> newResult, Instant newLastActivity) {
+        return new Game(id, roomCode, white, black, newPosition, newMoves, newStatus, newResult, createdAt, newLastActivity);
     }
 
     private static boolean sits(Optional<Player> seat, String playerId) {
@@ -97,11 +100,11 @@ public record Game(
         };
     }
 
-    private static Optional<Player> colorCreator(Color creatorColor, Color color, Player creator) {
-        return creatorColor == color ? Optional.of(creator) : Optional.empty();
+    private static Optional<Player> seatFor(Color creatorColor, Color seatColor, Player creator) {
+        return creatorColor == seatColor ? Optional.of(creator) : Optional.empty();
     }
 
-    private static Optional<Player> colorGuest(Optional<Player> player, Player guest) {
-        return player.isEmpty() ? Optional.of(guest) : player;
+    private static Optional<Player> fillSeat(Optional<Player> seat, Player guest) {
+        return seat.isEmpty() ? Optional.of(guest) : seat;
     }
 }
