@@ -3,7 +3,7 @@ package software.ulpgc.chess.application.usecases;
 import software.ulpgc.chess.application.usecases.input.PlayerReader;
 import software.ulpgc.chess.application.usecases.input.RoomCodeReader;
 import software.ulpgc.chess.application.usecases.support.GameSaver;
-import software.ulpgc.chess.application.usecases.support.UseCaseOutput;
+import software.ulpgc.chess.application.usecases.support.Failure;
 import software.ulpgc.chess.application.UseCase;
 import software.ulpgc.chess.application.events.GameEventPublisher;
 import software.ulpgc.chess.application.model.event.PlayerJoined;
@@ -39,17 +39,17 @@ public class JoinGameUseCase implements UseCase {
     @Override
     public Output execute(Input input) {
         Optional<Player> guest = PlayerReader.from(input);
-        if (guest.isEmpty()) return UseCaseOutput.error(400, "missing or malformed playerId or playerName");
+        if (guest.isEmpty()) return Failure.MALFORMED_PLAYER.output();
         Player player = guest.get();
         Optional<String> roomCode = RoomCodeReader.from(input);
-        if (roomCode.isEmpty()) return UseCaseOutput.error(400, "missing or malformed roomCode");
+        if (roomCode.isEmpty()) return Failure.MALFORMED_ROOM_CODE.output();
         Optional<String> id = index.findGameId(roomCode.get());
-        if (id.isEmpty()) return UseCaseOutput.error(404, "room not found");
+        if (id.isEmpty()) return Failure.ROOM_NOT_FOUND.output();
         Optional<String> stored = store.load(id.get());
-        if (stored.isEmpty()) return UseCaseOutput.error(404, "game not found");
+        if (stored.isEmpty()) return Failure.GAME_NOT_FOUND.output();
         Game game = deserializer.deserialize(stored.get());
-        if (game.status() != GameStatus.Waiting) return UseCaseOutput.error(409, "game is not waiting for a player");
-        if (game.colorOf(player.id()).isPresent()) return UseCaseOutput.error(409, "player is already in this game");
+        if (game.status() != GameStatus.Waiting) return Failure.NOT_WAITING.output();
+        if (game.colorOf(player.id()).isPresent()) return Failure.ALREADY_IN_GAME.output();
         return joinAndResponse(game, player);
     }
 

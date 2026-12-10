@@ -1,10 +1,9 @@
 package software.ulpgc.chess.application.usecases.support;
 
-import software.ulpgc.chess.application.domain.service.DisconnectionPolicy;
-import software.ulpgc.chess.application.domain.service.InactivityPolicy;
+import software.ulpgc.chess.application.domain.service.GameExpiry;
 import software.ulpgc.chess.application.events.GameEventPublisher;
-import software.ulpgc.chess.application.model.event.GameFinished;
 import software.ulpgc.chess.application.model.board.Color;
+import software.ulpgc.chess.application.model.event.GameFinished;
 import software.ulpgc.chess.application.model.game.Game;
 import software.ulpgc.chess.application.ports.Clock;
 import software.ulpgc.chess.application.ports.deserializer.GameDeserializer;
@@ -13,9 +12,7 @@ import software.ulpgc.chess.application.ports.persistence.PresenceTracker;
 import software.ulpgc.chess.application.ports.serializer.GameSerializer;
 
 import java.time.Instant;
-import java.util.Comparator;
 import java.util.Optional;
-import java.util.stream.Stream;
 
 public class GameLoader {
 
@@ -23,20 +20,17 @@ public class GameLoader {
     private final GameDeserializer deserializer;
     private final GameSerializer serializer;
     private final PresenceTracker presence;
-    private final DisconnectionPolicy disconnection;
-    private final InactivityPolicy inactivity;
+    private final GameExpiry expiry;
     private final Clock clock;
     private final GameEventPublisher events;
 
     public GameLoader(GameStore store, GameDeserializer deserializer, GameSerializer serializer,
-                      PresenceTracker presence, DisconnectionPolicy disconnection, InactivityPolicy inactivity,
-                      Clock clock, GameEventPublisher events) {
+                      PresenceTracker presence, GameExpiry expiry, Clock clock, GameEventPublisher events) {
         this.store = store;
         this.deserializer = deserializer;
         this.serializer = serializer;
         this.presence = presence;
-        this.disconnection = disconnection;
-        this.inactivity = inactivity;
+        this.expiry = expiry;
         this.clock = clock;
         this.events = events;
     }
@@ -55,17 +49,13 @@ public class GameLoader {
     }
 
     private Game endIfExpired(Game game, Instant now) {
-        Optional<Game> ended = Stream.of(abandonedBy(game, now), inactivity.check(game, now))
-                .flatMap(Optional::stream)
-                .min(Comparator.comparing(Game::lastActivity));
+        Optional<Game> ended = expiry.check(game, lastSeen(game, Color.White), lastSeen(game, Color.Black), now);
         ended.ifPresent(this::saveAndAnnounce);
         return ended.orElse(game);
     }
 
-    private Optional<Game> abandonedBy(Game game, Instant now) {
-        Optional<Instant> white = presence.lastSeen(game.id(), Color.White);
-        Optional<Instant> black = presence.lastSeen(game.id(), Color.Black);
-        return disconnection.check(game, white, black, now);
+    private Optional<Instant> lastSeen(Game game, Color color) {
+        return presence.lastSeen(game.id(), color);
     }
 
     private void saveAndAnnounce(Game finished) {

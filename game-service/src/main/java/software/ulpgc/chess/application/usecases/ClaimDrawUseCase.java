@@ -4,7 +4,7 @@ import software.ulpgc.chess.application.usecases.input.GameIdReader;
 import software.ulpgc.chess.application.usecases.input.PlayerReader;
 import software.ulpgc.chess.application.usecases.support.GameLoader;
 import software.ulpgc.chess.application.usecases.support.GameSaver;
-import software.ulpgc.chess.application.usecases.support.UseCaseOutput;
+import software.ulpgc.chess.application.usecases.support.Failure;
 import software.ulpgc.chess.application.UseCase;
 import software.ulpgc.chess.application.events.GameEventPublisher;
 import software.ulpgc.chess.application.model.board.Color;
@@ -36,17 +36,21 @@ public class ClaimDrawUseCase implements UseCase {
     @Override
     public Output execute(Input input) {
         Optional<String> id = GameIdReader.from(input);
-        if (id.isEmpty()) return UseCaseOutput.error(400, "missing or malformed id");
+        if (id.isEmpty()) return Failure.MALFORMED_ID.output();
         Optional<Player> player = PlayerReader.from(input);
-        if (player.isEmpty()) return UseCaseOutput.error(400, "missing or malformed playerId or playerName");
+        if (player.isEmpty()) return Failure.MALFORMED_PLAYER.output();
         Optional<Game> loaded = loader.load(id.get(), Optional.of(player.get().id()));
-        if (loaded.isEmpty()) return UseCaseOutput.error(404, "game not found");
+        if (loaded.isEmpty()) return Failure.GAME_NOT_FOUND.output();
         Game game = loaded.get();
-        if (!game.isInProgress()) return UseCaseOutput.error(409, "game is not in progress");
+        if (!game.isInProgress()) return Failure.NOT_IN_PROGRESS.output();
         Optional<Color> color = game.colorOf(player.get().id());
-        if (color.isEmpty()) return UseCaseOutput.error(403, "not a player of this game");
-        if (color.get() != game.turn()) return UseCaseOutput.error(409, "not your turn");
-        if (!game.canClaimDraw()) return UseCaseOutput.error(409, "fifty-move rule not reached");
+        if (color.isEmpty()) return Failure.NOT_A_PLAYER.output();
+        if (color.get() != game.turn()) return Failure.NOT_YOUR_TURN.output();
+        if (!game.canClaimDraw()) return Failure.FIFTY_MOVE_NOT_REACHED.output();
+        return drawnAndRespond(game);
+    }
+
+    private Output drawnAndRespond(Game game) {
         Game drawn = game.claimDraw(clock.now());
         Output output = GameSaver.saveAndRespond(store, serializer, drawn);
         events.publish(GameFinished.of(drawn));

@@ -7,6 +7,7 @@ import software.ulpgc.chess.application.UseCase;
 import software.ulpgc.chess.application.domain.service.CastlingMoveGenerator;
 import software.ulpgc.chess.application.domain.service.EnPassantMoveGenerator;
 import software.ulpgc.chess.application.domain.service.GameRules;
+import software.ulpgc.chess.application.domain.service.GamePlayer;
 import software.ulpgc.chess.application.domain.service.MoveApplier;
 import software.ulpgc.chess.application.domain.service.MoveGenerate;
 import software.ulpgc.chess.application.domain.service.PawnMoveGenerate;
@@ -54,7 +55,7 @@ class UpdateGameUseCaseTest {
     private final GameJsonDeserializer deserializer = new GameJsonDeserializer(fen);
     private final GameRules rules = new GameRules(new MoveGenerate(new PawnMoveGenerate()), new CastlingMoveGenerator(), new EnPassantMoveGenerator());
     private final UpdateGameUseCase useCase =
-            new UpdateGameUseCase(store, TestLoaders.withoutTimeout(store, () -> MOVED), () -> MOVED, serializer, new MoveApplier(rules), rules, new GameEventPublisher());
+            new UpdateGameUseCase(store, TestLoaders.withoutTimeout(store, () -> MOVED), () -> MOVED, serializer, new GamePlayer(new MoveApplier(rules), rules), new GameEventPublisher());
 
     private static Game waitingGame() {
         return Game.start(ID, CODE, WHITE, Color.White, CREATED);

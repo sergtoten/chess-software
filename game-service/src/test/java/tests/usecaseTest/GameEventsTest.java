@@ -6,8 +6,10 @@ import software.ulpgc.chess.application.UseCase;
 import software.ulpgc.chess.application.domain.service.CastlingMoveGenerator;
 import software.ulpgc.chess.application.domain.service.EnPassantMoveGenerator;
 import software.ulpgc.chess.application.domain.service.DisconnectionPolicy;
+import software.ulpgc.chess.application.domain.service.GameExpiry;
 import software.ulpgc.chess.application.domain.service.InactivityPolicy;
 import software.ulpgc.chess.application.domain.service.GameRules;
+import software.ulpgc.chess.application.domain.service.GamePlayer;
 import software.ulpgc.chess.application.domain.service.MoveApplier;
 import software.ulpgc.chess.application.domain.service.MoveGenerate;
 import software.ulpgc.chess.application.domain.service.PawnMoveGenerate;
@@ -78,13 +80,13 @@ class GameEventsTest {
     private final GameEventPublisher events = new GameEventPublisher();
     private final RecordingListener recorder = new RecordingListener();
     private final GameLoader loader = new GameLoader(store, deserializer, serializer, new InMemoryPresenceTracker(),
-            new DisconnectionPolicy(Duration.ofSeconds(180)), new InactivityPolicy(Duration.ofDays(36_500)), clock, events);
+            new GameExpiry(new DisconnectionPolicy(Duration.ofSeconds(180)), new InactivityPolicy(Duration.ofDays(36_500))), clock, events);
 
     private final CreateGameUseCase create =
             new CreateGameUseCase(store, index, serializer, clock, () -> Color.White, () -> CODE, events);
     private final JoinGameUseCase join = new JoinGameUseCase(store, clock, index, deserializer, serializer, events);
     private final UpdateGameUseCase update =
-            new UpdateGameUseCase(store, loader, clock, serializer, new MoveApplier(rules), rules, events);
+            new UpdateGameUseCase(store, loader, clock, serializer, new GamePlayer(new MoveApplier(rules), rules), events);
     private final ResignGameUseCase resign = new ResignGameUseCase(store, loader, clock, serializer, events);
     private final RetrieveGameUseCase retrieve = new RetrieveGameUseCase(loader, serializer);
     private final LegalMovesUseCase legalMoves = new LegalMovesUseCase(loader, new MovesJsonSerializer(), rules);

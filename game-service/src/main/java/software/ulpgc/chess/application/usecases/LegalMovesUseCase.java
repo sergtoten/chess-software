@@ -1,9 +1,5 @@
 package software.ulpgc.chess.application.usecases;
 
-import software.ulpgc.chess.application.usecases.input.GameIdReader;
-import software.ulpgc.chess.application.usecases.input.PlayerReader;
-import software.ulpgc.chess.application.usecases.support.GameLoader;
-import software.ulpgc.chess.application.usecases.support.UseCaseOutput;
 import software.ulpgc.chess.application.UseCase;
 import software.ulpgc.chess.application.domain.service.GameRules;
 import software.ulpgc.chess.application.model.board.Color;
@@ -12,6 +8,11 @@ import software.ulpgc.chess.application.model.game.Player;
 import software.ulpgc.chess.application.model.position.Move;
 import software.ulpgc.chess.application.model.position.Position;
 import software.ulpgc.chess.application.ports.serializer.MovesSerializer;
+import software.ulpgc.chess.application.usecases.input.GameIdReader;
+import software.ulpgc.chess.application.usecases.input.PlayerReader;
+import software.ulpgc.chess.application.usecases.support.GameLoader;
+import software.ulpgc.chess.application.usecases.support.Failure;
+import software.ulpgc.chess.application.usecases.support.UseCaseOutput;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -32,18 +33,22 @@ public class LegalMovesUseCase implements UseCase {
     @Override
     public Output execute(Input input) {
         Optional<String> id = GameIdReader.from(input);
-        if (id.isEmpty()) return UseCaseOutput.error(400, "missing or malformed id");
+        if (id.isEmpty()) return Failure.MALFORMED_ID.output();
         Optional<Player> player = PlayerReader.from(input);
-        if (player.isEmpty()) return UseCaseOutput.error(400, "missing or malformed playerId or playerName");
+        if (player.isEmpty()) return Failure.MALFORMED_PLAYER.output();
         Optional<Game> loaded = loader.load(id.get(), Optional.of(player.get().id()));
-        if (loaded.isEmpty()) return UseCaseOutput.error(404, "game not found");
+        if (loaded.isEmpty()) return Failure.GAME_NOT_FOUND.output();
         Game game = loaded.get();
         Optional<Color> color = game.colorOf(player.get().id());
-        if (color.isEmpty()) return UseCaseOutput.error(403, "not a player of this game");
-        Position position = game.position();
-        List<Move> moves = game.isInProgress() && color.get() == position.turn()
-                ? rules.legalMoves(position.board(), position.turn(), position.state())
-                : List.of();
+        if (color.isEmpty()) return Failure.NOT_A_PLAYER.output();
+        List<Move> moves = legalMovesFor(game, color.get());
         return new UseCaseOutput(200, movesSerializer.serialize(moves).getBytes(StandardCharsets.UTF_8));
+    }
+
+    private List<Move> legalMovesFor(Game game, Color color) {
+        Position position = game.position();
+        return game.isInProgress() && color == game.turn()
+                ? rules.legalMoves(position.board(), color, position.state())
+                : List.of();
     }
 }

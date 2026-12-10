@@ -7,7 +7,9 @@ import software.ulpgc.chess.application.UseCase;
 import software.ulpgc.chess.application.domain.service.CastlingMoveGenerator;
 import software.ulpgc.chess.application.domain.service.EnPassantMoveGenerator;
 import software.ulpgc.chess.application.domain.service.DisconnectionPolicy;
+import software.ulpgc.chess.application.domain.service.GameExpiry;
 import software.ulpgc.chess.application.domain.service.InactivityPolicy;
+import software.ulpgc.chess.application.domain.service.GamePlayer;
 import software.ulpgc.chess.application.domain.service.GameRules;
 import software.ulpgc.chess.application.domain.service.MoveApplier;
 import software.ulpgc.chess.application.domain.service.MoveGenerate;
@@ -69,14 +71,14 @@ public class Main {
         GameDeserializer deserializer = gameDeserializer();
         Clock clock = new SystemClock();
         GameRules rules = gameRules();
-        MoveApplier applier = new MoveApplier(rules);
+        GamePlayer player = new GamePlayer(new MoveApplier(rules), rules);
 
         GameEventPublisher events = eventPublisher(lakeDir);
 
-        GameLoader loader = new GameLoader(store, deserializer, serializer, presence,
-                new DisconnectionPolicy(disconnectTimeout), new InactivityPolicy(moveTimeout), clock, events);
+        GameExpiry expiry = new GameExpiry(new DisconnectionPolicy(disconnectTimeout), new InactivityPolicy(moveTimeout));
+        GameLoader loader = new GameLoader(store, deserializer, serializer, presence, expiry, clock, events);
         UseCase retrieve = new RetrieveGameUseCase(loader, serializer);
-        UseCase update = new UpdateGameUseCase(store, loader, clock, serializer, applier, rules, events);
+        UseCase update = new UpdateGameUseCase(store, loader, clock, serializer, player, events);
         UseCase create = new CreateGameUseCase(store, index, serializer, clock, new RandomColorPicker(), new RandomRoomCodeGenerator(), events);
         UseCase join = new JoinGameUseCase(store, clock, index, deserializer, serializer, events);
         UseCase resign = new ResignGameUseCase(store, loader, clock, serializer, events);

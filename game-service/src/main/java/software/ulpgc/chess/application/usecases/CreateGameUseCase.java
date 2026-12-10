@@ -2,7 +2,7 @@ package software.ulpgc.chess.application.usecases;
 
 import software.ulpgc.chess.application.usecases.input.PlayerReader;
 import software.ulpgc.chess.application.usecases.support.GameSaver;
-import software.ulpgc.chess.application.usecases.support.UseCaseOutput;
+import software.ulpgc.chess.application.usecases.support.Failure;
 import software.ulpgc.chess.application.UseCase;
 import software.ulpgc.chess.application.events.GameEventPublisher;
 import software.ulpgc.chess.application.model.event.GameCreated;
@@ -38,7 +38,7 @@ public class CreateGameUseCase implements UseCase {
     @Override
     public Output execute(Input input) {
         Optional<Player> creator = PlayerReader.from(input);
-        if (creator.isEmpty()) return UseCaseOutput.error(400, "missing or malformed playerId or playerName");
+        if (creator.isEmpty()) return Failure.MALFORMED_PLAYER.output();
         Game game = startGame(creator.get());
         Output output = GameSaver.saveAndRespond(store, serializer, game);
         registerRoom(game);

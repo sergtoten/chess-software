@@ -8,8 +8,10 @@ import software.ulpgc.chess.application.UseCase;
 import software.ulpgc.chess.application.domain.service.CastlingMoveGenerator;
 import software.ulpgc.chess.application.domain.service.EnPassantMoveGenerator;
 import software.ulpgc.chess.application.domain.service.DisconnectionPolicy;
+import software.ulpgc.chess.application.domain.service.GameExpiry;
 import software.ulpgc.chess.application.domain.service.InactivityPolicy;
 import software.ulpgc.chess.application.domain.service.GameRules;
+import software.ulpgc.chess.application.domain.service.GamePlayer;
 import software.ulpgc.chess.application.domain.service.MoveApplier;
 import software.ulpgc.chess.application.domain.service.MoveGenerate;
 import software.ulpgc.chess.application.domain.service.PawnMoveGenerate;
@@ -63,11 +65,11 @@ class DisconnectionTest {
             new GameJsonDeserializer(new FenPositionDeserializer(new FenBoardDeserializer(), new FenStateDeserializer()));
     private final GameRules rules = new GameRules(new MoveGenerate(new PawnMoveGenerate()), new CastlingMoveGenerator(), new EnPassantMoveGenerator());
     private final GameLoader loader =
-            new GameLoader(store, deserializer, serializer, presence, new DisconnectionPolicy(LIMIT), new InactivityPolicy(Duration.ofDays(36_500)), clock, new GameEventPublisher());
+            new GameLoader(store, deserializer, serializer, presence, new GameExpiry(new DisconnectionPolicy(LIMIT), new InactivityPolicy(Duration.ofDays(36_500))), clock, new GameEventPublisher());
 
     private final RetrieveGameUseCase retrieve = new RetrieveGameUseCase(loader, serializer);
     private final UpdateGameUseCase update =
-            new UpdateGameUseCase(store, loader, clock, serializer, new MoveApplier(rules), rules, new GameEventPublisher());
+            new UpdateGameUseCase(store, loader, clock, serializer, new GamePlayer(new MoveApplier(rules), rules), new GameEventPublisher());
     private final ResignGameUseCase resign = new ResignGameUseCase(store, loader, clock, serializer, new GameEventPublisher());
     private final LegalMovesUseCase legalMoves = new LegalMovesUseCase(loader, new MovesJsonSerializer(), rules);
 
