@@ -1,6 +1,6 @@
 import { BoardView } from "./BoardView.js";
 import { Login, Logout, Register, RestoreSession } from "../application/authUsecases.js";
-import { CreateRoom, JoinRoom, LoadLegalMoves, MakeMove, RefreshGame, Resign } from "../application/usecases.js";
+import { ClaimDraw, CreateRoom, JoinRoom, LoadLegalMoves, MakeMove, RefreshGame, Resign } from "../application/usecases.js";
 import { LoadMyGames } from "../application/historyUsecases.js";
 
 const POLL_MS = 1500;
@@ -8,7 +8,7 @@ const COLOR_NAMES = { white: "blancas", black: "negras" };
 const STATUS_NAMES = {
     Waiting: "Esperando rival", Ongoing: "En curso", Check: "En curso", Checkmate: "Jaque mate",
     Stalemate: "Ahogado", Resigned: "Rendición", Abandoned: "Abandono",
-    TimedOut: "Tiempo agotado",
+    TimedOut: "Tiempo agotado", DrawClaimed: "Tablas (50 movimientos)",
 };
 const OUTCOME_NAMES = { Win: "Victoria", Loss: "Derrota", Draw: "Tablas" };
 const SESSION_EXPIRED = "Tu sesión ha caducado. Vuelve a entrar.";
@@ -28,6 +28,7 @@ const ERROR_TEXTS = {
     "game is not in progress": "La partida no está en curso.",
     "not a player of this game": "No juegas en esta partida.",
     "not your turn": "No es tu turno.",
+    "fifty-move rule not reached": "Todavía no se pueden pedir tablas: hacen falta 50 movimientos sin capturas ni movimientos de peón.",
     "illegal move": "Movimiento ilegal.",
 };
 
@@ -56,10 +57,12 @@ export class App {
         this.refreshGame = new RefreshGame(games, session);
         this.makeMove = new MakeMove(games, session);
         this.resign = new Resign(games, session);
+        this.claimDraw = new ClaimDraw(games, session);
         this.loadLegalMoves = new LoadLegalMoves(games, session);
         this.loadMyGames = new LoadMyGames(history, session);
         this.selected = null;
         this.pollTimer = null;
+        this.countdownTimer = null;
 
         this.$ = id => document.getElementById(id);
         this.board = new BoardView(this.$("board"), square => this.#onSquareClick(square));
@@ -84,6 +87,7 @@ export class App {
         this.$("create").addEventListener("click", () => this.#enterWith(() => this.createRoom.execute()));
         this.$("join").addEventListener("click", () => this.#enterWith(() => this.joinRoom.execute(this.#code())));
         this.$("resign").addEventListener("click", () => this.#onResign());
+        this.$("draw").addEventListener("click", () => this.#onClaimDraw());
         this.$("leave").addEventListener("click", () => this.#leave());
 
         // Al recargar la pestaña: si hay token, se comprueba y se vuelve al lobby o a la partida.
@@ -265,6 +269,11 @@ export class App {
         await this.#run(() => this.resign.execute());
     }
 
+    async #onClaimDraw() {
+        if (!confirm("¿Declarar tablas por la regla de los 50 movimientos?")) return;
+        await this.#run(() => this.claimDraw.execute());
+    }
+
     #askPromotion() {
         const dialog = this.$("promotion");
         dialog.returnValue = "";
@@ -299,11 +308,14 @@ export class App {
             this.pollTimer = setTimeout(tick, POLL_MS);
         };
         this.pollTimer = setTimeout(tick, POLL_MS);
+        this.countdownTimer = setInterval(() => this.#renderCountdown(), 1000);
     }
 
     #stopPolling() {
         clearTimeout(this.pollTimer);
+        clearInterval(this.countdownTimer);
         this.pollTimer = null;
+        this.countdownTimer = null;
     }
 
     // --- errores ---
@@ -333,7 +345,20 @@ export class App {
         this.$("my-color").textContent = me ? "Juegas con " + COLOR_NAMES[me] : "Espectador";
         this.$("status").textContent = this.#statusText();
         this.$("resign").disabled = !this.session.isInProgress() || !me;
+        this.$("draw").hidden = !this.session.canClaimDraw();
         this.#renderMoves(game.moves);
+        this.#renderCountdown();
+    }
+
+    /** Último minuto antes de perder por tiempo: aviso para quien tiene el turno y para su rival. */
+    #renderCountdown() {
+        const seconds = this.session.game ? this.session.countdown(Date.now()) : null;
+        const element = this.$("countdown");
+        element.hidden = seconds === null;
+        if (seconds === null) return;
+        element.textContent = this.session.isMyTurn()
+            ? `⏱ Te quedan ${seconds} s para mover o perderás por tiempo.`
+            : `⏱ Al jugador con el turno le quedan ${seconds} s para mover.`;
     }
 
     /** Pide las pistas si la posición ha cambiado; si llegan nuevas, la sesión avisa y se repinta. */
@@ -354,6 +379,7 @@ export class App {
             case "Stalemate": return "Tablas por ahogado.";
             case "Resigned": return "Rendición. " + this.#resultText();
             case "Abandoned": return "Abandono por desconexión. " + this.#resultText();
+            case "DrawClaimed": return "Tablas por la regla de los 50 movimientos.";
             case "TimedOut": return "Tiempo agotado: no se movió a tiempo. " + this.#resultText();
         }
         const check = game.status === "Check" ? "¡Jaque! " : "";

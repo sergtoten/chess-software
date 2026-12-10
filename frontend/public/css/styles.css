@@ -43,6 +43,7 @@ button:disabled { opacity: 0.45; cursor: default; }
 #game aside { flex: 1; min-width: 240px; }
 .room-code { font-family: ui-monospace, monospace; font-size: 1.4rem; letter-spacing: 3px; }
 .status { font-weight: 600; font-size: 1.1rem; }
+.countdown { font-weight: 600; color: var(--error); }
 .muted { color: var(--muted); }
 .actions { display: flex; gap: 8px; margin-top: 16px; }
 .moves { max-height: 220px; overflow-y: auto; margin: 0; padding-left: 28px; font-family: ui-monospace, monospace; }

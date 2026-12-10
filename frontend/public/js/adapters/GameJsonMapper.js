@@ -8,7 +8,7 @@ const FILES = "abcdefgh";
 
 /** @returns {import("../ports/GameService.js").Game} */
 export function toGame(json) {
-    const [placement, turn] = json.position.split(" ");
+    const [placement, turn, , , halfMoveClock] = json.position.split(" ");
     return {
         id: json.id,
         roomCode: json.roomCode,
@@ -19,6 +19,8 @@ export function toGame(json) {
         moves: json.moves ?? [],
         status: json.status,
         result: json.result ?? null,
+        lastActivity: json.lastActivity ?? null,
+        halfMoveClock: Number(halfMoveClock),
     };
 }
 

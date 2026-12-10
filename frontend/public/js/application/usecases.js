@@ -77,6 +77,15 @@ export class LoadLegalMoves {
     }
 }
 
+export class ClaimDraw {
+    constructor(service, session) { this.service = service; this.session = session; }
+
+    async execute() {
+        this.session.game = await this.service.claimDraw(this.session.token, this.session.game.id);
+        return this.session.game;
+    }
+}
+
 export class Resign {
     constructor(service, session) { this.service = service; this.session = session; }
 

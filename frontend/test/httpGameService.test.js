@@ -52,6 +52,29 @@ test("makeMove manda move y promotion sin datos del jugador; getGame va por quer
     assert.deepEqual(game.pieces.a7, { color: "white", type: "pawn" });
 });
 
+test("getGame conserva lastActivity del backend y la deja en null si no viene", async () => {
+    const body = { id: "g1", roomCode: "ABCDEF", position: INITIAL, moves: [], status: "Ongoing" };
+
+    const withDate = fakeFetch(200, { ...body, lastActivity: "2026-12-10T10:00:00Z" });
+    const game = await new HttpGameService("http://api", withDate.fn).getGame(TOKEN, "g1");
+    assert.equal(game.lastActivity, "2026-12-10T10:00:00Z");
+
+    const withoutDate = fakeFetch(200, body);
+    const other = await new HttpGameService("http://api", withoutDate.fn).getGame(TOKEN, "g1");
+    assert.equal(other.lastActivity, null);
+});
+
+test("getGame lee el contador de medios movimientos del FEN", async () => {
+    const body = { id: "g1", roomCode: "ABCDEF", moves: [], status: "Ongoing" };
+    const service = position => new HttpGameService("http://api", fakeFetch(200, { ...body, position }).fn);
+
+    const start = await service(INITIAL).getGame(TOKEN, "g1");
+    const late = await service("4k3/8/8/8/8/8/8/4K3 w - - 100 60").getGame(TOKEN, "g1");
+
+    assert.equal(start.halfMoveClock, 0);
+    assert.equal(late.halfMoveClock, 100);
+});
+
 test("legalMoves hace GET /moves?id= con Bearer y devuelve la lista de movimientos", async () => {
     const { fn, calls } = fakeFetch(200, { moves: ["g1f3", "g1h3"] });
     const moves = await new HttpGameService("http://api", fn).legalMoves(TOKEN, "g1");

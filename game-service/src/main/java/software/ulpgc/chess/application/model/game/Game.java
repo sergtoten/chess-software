@@ -20,6 +20,8 @@ public record Game(
         Instant createdAt,
         Instant lastActivity
 ) {
+    private static final int HALF_MOVES_FOR_DRAW = 100;
+
     public Game {
         moves = List.copyOf(moves);
     }
@@ -53,6 +55,15 @@ public record Game(
 
     public Game timeOut(Color loser, Instant endedAt) {
         return finish(GameStatus.TimedOut, loser, endedAt);
+    }
+
+    public Game claimDraw(Instant endedAt) {
+        return new Game(id, roomCode, white, black, position, moves, GameStatus.DrawClaimed,
+                Optional.of(GameResult.Draw), createdAt, endedAt);
+    }
+
+    public boolean canClaimDraw() {
+        return isInProgress() && position.state().halfMoveClock() >= HALF_MOVES_FOR_DRAW;
     }
 
     public boolean isInProgress() {

@@ -22,8 +22,10 @@
  *   pieces: Object<string, Piece>,   // casilla ("e4") -> pieza; las vacías no aparecen
  *   turn: Color,
  *   moves: string[],                 // historial en UCI: "e2e4", "e7e8q"
- *   status: 'Waiting'|'Ongoing'|'Check'|'Checkmate'|'Stalemate'|'Resigned'|'Abandoned'|'TimedOut',
- *   result: 'WhiteWins'|'BlackWins'|'Draw'|null
+ *   status: 'Waiting'|'Ongoing'|'Check'|'Checkmate'|'Stalemate'|'Resigned'|'Abandoned'|'TimedOut'|'DrawClaimed',
+ *   result: 'WhiteWins'|'BlackWins'|'Draw'|null,
+ *   lastActivity: string | null,     // ISO: última jugada o unión; de ahí cuenta el tiempo para mover
+ *   halfMoveClock: number            // medios movimientos sin captura ni peón; con 100 se pueden pedir tablas
  * }} Game
  */
 export class GameService {
@@ -46,6 +48,10 @@ export class GameService {
 
     /** @param {string} token @param {string} gameId @returns {Promise<Game>} */
     resign(token, gameId) { throw new Error("not implemented"); }
+
+    /** Tablas por la regla de los 50 movimientos; solo las puede pedir quien tiene el turno.
+     *  @param {string} token @param {string} gameId @returns {Promise<Game>} */
+    claimDraw(token, gameId) { throw new Error("not implemented"); }
 
     /**
      * Movimientos legales del jugador del token en la posición actual, en UCI ("e2e4").

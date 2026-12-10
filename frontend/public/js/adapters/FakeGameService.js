@@ -28,7 +28,7 @@ export class FakeGameService extends GameService {
             id, roomCode: "ROOM" + id.slice(5).padStart(2, "0"),
             white: player, black: null,
             pieces: initialPieces(), turn: "white",
-            moves: [], status: "Waiting", result: null,
+            moves: [], status: "Waiting", result: null, halfMoveClock: 0,
         };
         this.#games.set(id, game);
         return structuredClone(game);
@@ -75,6 +75,19 @@ export class FakeGameService extends GameService {
         if (!color) throw new ServiceError(403, "not a player of this game");
         game.status = "Resigned";
         game.result = color === "white" ? "BlackWins" : "WhiteWins";
+        return structuredClone(game);
+    }
+
+    async claimDraw(token, gameId) {
+        const player = this.auth.playerOf(token);
+        const game = this.#find(gameId);
+        if (!isInProgress(game)) throw new ServiceError(409, "game is not in progress");
+        const color = colorOf(game, player);
+        if (!color) throw new ServiceError(403, "not a player of this game");
+        if (color !== game.turn) throw new ServiceError(409, "not your turn");
+        if (game.halfMoveClock < 100) throw new ServiceError(409, "fifty-move rule not reached");
+        game.status = "DrawClaimed";
+        game.result = "Draw";
         return structuredClone(game);
     }
 

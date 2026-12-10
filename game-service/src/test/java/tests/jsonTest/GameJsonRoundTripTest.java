@@ -104,6 +104,18 @@ class GameJsonRoundTripTest {
     }
 
     @Test
+    @DisplayName("Una partida con tablas reclamadas (DrawClaimed) vuelve igual, con resultado Draw")
+    void drawClaimedGameRoundTrip() {
+        Game game = playing().claimDraw(JOINED.plusSeconds(60));
+
+        Game back = roundTrip(game);
+
+        assertThat(back).isEqualTo(game);
+        assertThat(back.status()).isEqualTo(GameStatus.DrawClaimed);
+        assertThat(back.result()).contains(GameResult.Draw);
+    }
+
+    @Test
     @DisplayName("Una partida recién creada (Waiting, un solo jugador) vuelve igual")
     void newGame() {
         Game game = Game.start("game-1", "ROOM42", CREATOR, Color.Black, CREATED);

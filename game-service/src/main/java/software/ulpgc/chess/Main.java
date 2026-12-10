@@ -22,6 +22,7 @@ import software.ulpgc.chess.application.ports.serializer.GameSerializer;
 import software.ulpgc.chess.application.usecases.CreateGameUseCase;
 import software.ulpgc.chess.application.usecases.JoinGameUseCase;
 import software.ulpgc.chess.application.usecases.LegalMovesUseCase;
+import software.ulpgc.chess.application.usecases.ClaimDrawUseCase;
 import software.ulpgc.chess.application.usecases.ResignGameUseCase;
 import software.ulpgc.chess.application.usecases.RetrieveGameUseCase;
 import software.ulpgc.chess.application.usecases.UpdateGameUseCase;
@@ -79,13 +80,15 @@ public class Main {
         UseCase create = new CreateGameUseCase(store, index, serializer, clock, new RandomColorPicker(), new RandomRoomCodeGenerator(), events);
         UseCase join = new JoinGameUseCase(store, clock, index, deserializer, serializer, events);
         UseCase resign = new ResignGameUseCase(store, loader, clock, serializer, events);
-        UseCase legalMoves = new LegalMovesUseCase(loader, new MovesJsonSerializer(), rules);
+        UseCase claimDraw = new ClaimDrawUseCase(store, loader, clock, serializer, events);
+        UseCase legalMoves =new LegalMovesUseCase(loader, new MovesJsonSerializer(), rules);
 
         config.routes.get("/", c -> execute(c, retrieve));
         config.routes.put("/", c -> execute(c, update));
         config.routes.post("/", c -> execute(c, create));
         config.routes.put("/join", c -> execute(c, join));
         config.routes.put("/resign", c -> execute(c, resign));
+        config.routes.put("/draw", c -> execute(c, claimDraw));
         config.routes.get("/moves", c -> execute(c, legalMoves));
     }
 

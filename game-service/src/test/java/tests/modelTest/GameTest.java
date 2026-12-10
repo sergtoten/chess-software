@@ -204,6 +204,43 @@ class GameTest {
         assertThat(game.result()).contains(GameResult.WhiteWins);
     }
 
+    // ---------- regla de los 50 movimientos ----------
+
+    private static final String CLOCK_99 = "4k3/8/8/8/8/8/8/4K3 w - - 99 60";
+    private static final String CLOCK_100 = "4k3/8/8/8/8/8/8/4K3 w - - 100 60";
+
+    @Test
+    @DisplayName("Solo se pueden reclamar tablas con 100 medios movimientos: con 99 no, con 100 sí")
+    void claimDrawNeedsHundredHalfMoves() {
+        assertThat(afterLastMove(CLOCK_99, GameStatus.Ongoing).canClaimDraw()).isFalse();
+        assertThat(afterLastMove(CLOCK_100, GameStatus.Ongoing).canClaimDraw()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Fuera de una partida en curso no se pueden reclamar tablas, aunque el contador llegue a 100")
+    void cannotClaimDrawOutsideAGameInProgress() {
+        assertThat(afterLastMove(CLOCK_100, GameStatus.Waiting).canClaimDraw()).isFalse();
+        assertThat(afterLastMove(CLOCK_100, GameStatus.Checkmate).canClaimDraw()).isFalse();
+        assertThat(afterLastMove(CLOCK_100, GameStatus.Resigned).canClaimDraw()).isFalse();
+        assertThat(afterLastMove(CLOCK_100, GameStatus.TimedOut).canClaimDraw()).isFalse();
+    }
+
+    @Test
+    @DisplayName("claimDraw termina en DrawClaimed con resultado Draw y solo cambia estado, resultado y hora")
+    void claimDrawEndsTheGameInADraw() {
+        Game before = afterLastMove(CLOCK_100, GameStatus.Ongoing);
+
+        Game drawn = before.claimDraw(RESIGNED);
+
+        assertThat(drawn.status()).isEqualTo(GameStatus.DrawClaimed);
+        assertThat(drawn.result()).contains(GameResult.Draw);
+        assertThat(drawn.lastActivity()).isEqualTo(RESIGNED);
+        assertThat(drawn.position()).isEqualTo(before.position());
+        assertThat(drawn.moves()).isEqualTo(before.moves());
+        assertThat(drawn.white()).isEqualTo(before.white());
+        assertThat(drawn.black()).isEqualTo(before.black());
+    }
+
     // ---------- colorOf ----------
 
     @Test
