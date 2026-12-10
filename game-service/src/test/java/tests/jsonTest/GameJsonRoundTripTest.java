@@ -92,6 +92,18 @@ class GameJsonRoundTripTest {
     }
 
     @Test
+    @DisplayName("Una partida terminada por tiempo (TimedOut) vuelve igual, con su resultado")
+    void timedOutGameRoundTrip() {
+        Game game = playing().timeOut(Color.White, JOINED.plusSeconds(180));
+
+        Game back = roundTrip(game);
+
+        assertThat(back).isEqualTo(game);
+        assertThat(back.status()).isEqualTo(GameStatus.TimedOut);
+        assertThat(back.result()).contains(GameResult.BlackWins);
+    }
+
+    @Test
     @DisplayName("Una partida recién creada (Waiting, un solo jugador) vuelve igual")
     void newGame() {
         Game game = Game.start("game-1", "ROOM42", CREATOR, Color.Black, CREATED);

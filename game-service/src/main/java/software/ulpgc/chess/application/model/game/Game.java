@@ -51,6 +51,14 @@ public record Game(
         return finish(GameStatus.Abandoned, loser, endedAt);
     }
 
+    public Game timeOut(Color loser, Instant endedAt) {
+        return finish(GameStatus.TimedOut, loser, endedAt);
+    }
+
+    public boolean isInProgress() {
+        return status == GameStatus.Ongoing || status == GameStatus.Check;
+    }
+
     public Color turn() {
         return position.turn();
     }
@@ -72,7 +80,7 @@ public record Game(
 
     private static Optional<GameResult> resultOf(GameStatus status, Color loser) {
         return switch (status) {
-            case Resigned, Checkmate, Abandoned -> Optional.of(loser == Color.White ? GameResult.BlackWins : GameResult.WhiteWins);
+            case Resigned, Checkmate, Abandoned, TimedOut -> Optional.of(loser == Color.White ? GameResult.BlackWins : GameResult.WhiteWins);
             case Stalemate -> Optional.of(GameResult.Draw);
             default -> Optional.empty();
         };

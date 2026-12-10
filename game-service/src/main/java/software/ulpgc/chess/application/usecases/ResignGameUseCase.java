@@ -9,7 +9,6 @@ import software.ulpgc.chess.application.UseCase;
 import software.ulpgc.chess.application.events.GameEventPublisher;
 import software.ulpgc.chess.application.model.event.GameFinished;
 import software.ulpgc.chess.application.model.game.Game;
-import software.ulpgc.chess.application.model.game.GameStatus;
 import software.ulpgc.chess.application.model.game.Player;
 import software.ulpgc.chess.application.model.board.Color;
 import software.ulpgc.chess.application.ports.Clock;
@@ -42,16 +41,12 @@ public class ResignGameUseCase implements UseCase {
         Optional<Game> loaded = loader.load(id.get(), Optional.of(player.get().id()));
         if (loaded.isEmpty()) return UseCaseOutput.error(404, "game not found");
         Game game = loaded.get();
-        if (!isInProgress(game.status())) return UseCaseOutput.error(409, "game is not in progress");
+        if (!game.isInProgress()) return UseCaseOutput.error(409, "game is not in progress");
         Optional<Color> loser = game.colorOf(player.get().id());
         if (loser.isEmpty()) return UseCaseOutput.error(403, "not a player of this game");
         Game resigned = game.resign(loser.get(), clock.now());
         Output output = GameSaver.saveAndRespond(store, serializer, resigned);
         events.publish(GameFinished.of(resigned));
         return output;
-    }
-
-    private static boolean isInProgress(GameStatus status) {
-        return status == GameStatus.Ongoing || status == GameStatus.Check;
     }
 }

@@ -2,7 +2,6 @@ package software.ulpgc.chess.application.domain.service;
 
 import software.ulpgc.chess.application.model.board.Color;
 import software.ulpgc.chess.application.model.game.Game;
-import software.ulpgc.chess.application.model.game.GameStatus;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -17,7 +16,7 @@ public class DisconnectionPolicy {
     }
 
     public Optional<Game> check(Game game, Optional<Instant> whiteSeen, Optional<Instant> blackSeen, Instant now) {
-        if (game.status() != GameStatus.Ongoing && game.status() != GameStatus.Check) return Optional.empty();
+        if (!game.isInProgress()) return Optional.empty();
         Instant white = whiteSeen.orElse(game.lastActivity());
         Instant black = blackSeen.orElse(game.lastActivity());
         Color loser = loserOf(white, black, game.turn());
@@ -27,7 +26,7 @@ public class DisconnectionPolicy {
         return Optional.of(game.abandon(loser, deadline));
     }
 
-    private static Color loserOf(Instant white, Instant black, Color turn) {
+    private Color loserOf(Instant white, Instant black, Color turn) {
         if (white.isBefore(black)) return Color.White;
         if (black.isBefore(white)) return Color.Black;
         return turn;

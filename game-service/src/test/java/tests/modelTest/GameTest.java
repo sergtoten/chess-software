@@ -185,6 +185,25 @@ class GameTest {
         assertThat(game.result()).contains(GameResult.WhiteWins);
     }
 
+    // ---------- timeOut ----------
+
+    @Test
+    @DisplayName("Si se agota el tiempo de las blancas, ganan las negras")
+    void whiteTimesOutMeansBlackWins() {
+        Game game = playing().timeOut(Color.White, RESIGNED);
+        assertThat(game.status()).isEqualTo(GameStatus.TimedOut);
+        assertThat(game.result()).contains(GameResult.BlackWins);
+        assertThat(game.lastActivity()).isEqualTo(RESIGNED);
+    }
+
+    @Test
+    @DisplayName("Si se agota el tiempo de las negras, ganan las blancas")
+    void blackTimesOutMeansWhiteWins() {
+        Game game = playing().timeOut(Color.Black, RESIGNED);
+        assertThat(game.status()).isEqualTo(GameStatus.TimedOut);
+        assertThat(game.result()).contains(GameResult.WhiteWins);
+    }
+
     // ---------- colorOf ----------
 
     @Test

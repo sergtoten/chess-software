@@ -6,6 +6,7 @@ import software.ulpgc.chess.application.UseCase;
 import software.ulpgc.chess.application.domain.service.CastlingMoveGenerator;
 import software.ulpgc.chess.application.domain.service.EnPassantMoveGenerator;
 import software.ulpgc.chess.application.domain.service.DisconnectionPolicy;
+import software.ulpgc.chess.application.domain.service.InactivityPolicy;
 import software.ulpgc.chess.application.domain.service.GameRules;
 import software.ulpgc.chess.application.domain.service.MoveApplier;
 import software.ulpgc.chess.application.domain.service.MoveGenerate;
@@ -77,7 +78,7 @@ class GameEventsTest {
     private final GameEventPublisher events = new GameEventPublisher();
     private final RecordingListener recorder = new RecordingListener();
     private final GameLoader loader = new GameLoader(store, deserializer, serializer, new InMemoryPresenceTracker(),
-            new DisconnectionPolicy(Duration.ofSeconds(180)), clock, events);
+            new DisconnectionPolicy(Duration.ofSeconds(180)), new InactivityPolicy(Duration.ofDays(36_500)), clock, events);
 
     private final CreateGameUseCase create =
             new CreateGameUseCase(store, index, serializer, clock, () -> Color.White, () -> CODE, events);

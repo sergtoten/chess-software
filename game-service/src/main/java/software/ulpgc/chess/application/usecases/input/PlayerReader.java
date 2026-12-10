@@ -14,7 +14,8 @@ public final class PlayerReader {
      public static Optional<Player> from(UseCase.Input input) {
          String name = input.get(NAME);
          String id = input.get(ID);
-         return name == null || name.isBlank() || name.length() > MAX_NAME_LENGTH || id == null || id.isBlank() ? Optional.empty() : Optional.of(new Player(id, name));
+         return name == null || name.isBlank() || name.length() > MAX_NAME_LENGTH || id == null || id.isBlank()
+                 ? Optional.empty() : Optional.of(new Player(id, name));
      }
 
 }

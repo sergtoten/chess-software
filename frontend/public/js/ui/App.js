@@ -8,6 +8,7 @@ const COLOR_NAMES = { white: "blancas", black: "negras" };
 const STATUS_NAMES = {
     Waiting: "Esperando rival", Ongoing: "En curso", Check: "En curso", Checkmate: "Jaque mate",
     Stalemate: "Ahogado", Resigned: "Rendición", Abandoned: "Abandono",
+    TimedOut: "Tiempo agotado",
 };
 const OUTCOME_NAMES = { Win: "Victoria", Loss: "Derrota", Draw: "Tablas" };
 const SESSION_EXPIRED = "Tu sesión ha caducado. Vuelve a entrar.";
@@ -353,6 +354,7 @@ export class App {
             case "Stalemate": return "Tablas por ahogado.";
             case "Resigned": return "Rendición. " + this.#resultText();
             case "Abandoned": return "Abandono por desconexión. " + this.#resultText();
+            case "TimedOut": return "Tiempo agotado: no se movió a tiempo. " + this.#resultText();
         }
         const check = game.status === "Check" ? "¡Jaque! " : "";
         return check + (this.session.isMyTurn() ? "Tu turno." : "Turno del rival.");

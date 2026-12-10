@@ -59,7 +59,7 @@ public class UpdateGameUseCase implements UseCase {
         Optional<Game> loaded = loader.load(id.get(), Optional.of(player.get().id()));
         if (loaded.isEmpty()) return UseCaseOutput.error(404, "game not found");
         Game game = loaded.get();
-        if (!isInProgress(game.status())) return UseCaseOutput.error(409, "game is not in progress");
+        if (!game.isInProgress()) return UseCaseOutput.error(409, "game is not in progress");
         Optional<Color> color = game.colorOf(player.get().id());
         if (color.isEmpty()) return UseCaseOutput.error(403, "not a player of this game");
         Color mover = color.get();
@@ -83,10 +83,6 @@ public class UpdateGameUseCase implements UseCase {
         } catch (IllegalMoveException e) {
             return Optional.empty();
         }
-    }
-
-    private static boolean isInProgress(GameStatus status) {
-        return status == GameStatus.Ongoing || status == GameStatus.Check;
     }
 
     private Optional<Game> play(Game game, Color color, MoveRequest request) {

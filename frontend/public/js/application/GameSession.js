@@ -84,7 +84,7 @@ export class GameSession {
     }
 
     isFinished() {
-        return ["Checkmate", "Stalemate", "Resigned", "Abandoned"].includes(this.game?.status);
+        return ["Checkmate", "Stalemate", "Resigned", "Abandoned", "TimedOut"].includes(this.game?.status);
     }
 
     isMyTurn() {

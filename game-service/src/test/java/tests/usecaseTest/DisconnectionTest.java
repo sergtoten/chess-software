@@ -8,6 +8,7 @@ import software.ulpgc.chess.application.UseCase;
 import software.ulpgc.chess.application.domain.service.CastlingMoveGenerator;
 import software.ulpgc.chess.application.domain.service.EnPassantMoveGenerator;
 import software.ulpgc.chess.application.domain.service.DisconnectionPolicy;
+import software.ulpgc.chess.application.domain.service.InactivityPolicy;
 import software.ulpgc.chess.application.domain.service.GameRules;
 import software.ulpgc.chess.application.domain.service.MoveApplier;
 import software.ulpgc.chess.application.domain.service.MoveGenerate;
@@ -62,7 +63,7 @@ class DisconnectionTest {
             new GameJsonDeserializer(new FenPositionDeserializer(new FenBoardDeserializer(), new FenStateDeserializer()));
     private final GameRules rules = new GameRules(new MoveGenerate(new PawnMoveGenerate()), new CastlingMoveGenerator(), new EnPassantMoveGenerator());
     private final GameLoader loader =
-            new GameLoader(store, deserializer, serializer, presence, new DisconnectionPolicy(LIMIT), clock, new GameEventPublisher());
+            new GameLoader(store, deserializer, serializer, presence, new DisconnectionPolicy(LIMIT), new InactivityPolicy(Duration.ofDays(36_500)), clock, new GameEventPublisher());
 
     private final RetrieveGameUseCase retrieve = new RetrieveGameUseCase(loader, serializer);
     private final UpdateGameUseCase update =

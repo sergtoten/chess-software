@@ -7,6 +7,7 @@ import software.ulpgc.chess.application.UseCase;
 import software.ulpgc.chess.application.domain.service.CastlingMoveGenerator;
 import software.ulpgc.chess.application.domain.service.EnPassantMoveGenerator;
 import software.ulpgc.chess.application.domain.service.DisconnectionPolicy;
+import software.ulpgc.chess.application.domain.service.InactivityPolicy;
 import software.ulpgc.chess.application.domain.service.GameRules;
 import software.ulpgc.chess.application.domain.service.MoveApplier;
 import software.ulpgc.chess.application.domain.service.MoveGenerate;
@@ -58,6 +59,7 @@ public class Main {
         File dataDir = new File(envOrDefault("DATA_DIR", "games"));
         File lakeDir = new File(envOrDefault("LAKE_DIR", "datalake"));
         Duration disconnectTimeout = Duration.ofSeconds(Long.parseLong(envOrDefault("DISCONNECT_TIMEOUT", "180")));
+        Duration moveTimeout = Duration.ofSeconds(Long.parseLong(envOrDefault("MOVE_TIMEOUT", "180")));
 
         GameStore store = new FileGameStore(dataDir);
         RoomIndex index = new FileRoomIndex(new File(dataDir, "rooms"));
@@ -70,7 +72,8 @@ public class Main {
 
         GameEventPublisher events = eventPublisher(lakeDir);
 
-        GameLoader loader = new GameLoader(store, deserializer, serializer, presence, new DisconnectionPolicy(disconnectTimeout), clock, events);
+        GameLoader loader = new GameLoader(store, deserializer, serializer, presence,
+                new DisconnectionPolicy(disconnectTimeout), new InactivityPolicy(moveTimeout), clock, events);
         UseCase retrieve = new RetrieveGameUseCase(loader, serializer);
         UseCase update = new UpdateGameUseCase(store, loader, clock, serializer, applier, rules, events);
         UseCase create = new CreateGameUseCase(store, index, serializer, clock, new RandomColorPicker(), new RandomRoomCodeGenerator(), events);

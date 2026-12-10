@@ -8,7 +8,7 @@
  *   gameId: string,
  *   color: 'white' | 'black',
  *   opponent: string | null,          // null si nadie se unió todavía
- *   status: string,                   // Waiting, Ongoing, Check, Checkmate, Stalemate, Resigned, Abandoned
+ *   status: string,                   // Waiting, Ongoing, Check, Checkmate, Stalemate, Resigned, Abandoned, TimedOut
  *   moves: number,
  *   outcome: 'Win' | 'Loss' | 'Draw' | null,   // null si no ha terminado
  *   createdAt: string,                // ISO
