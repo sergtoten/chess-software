@@ -1,7 +1,4 @@
 #!/bin/bash
-# Se ejecuta una sola vez, cuando el volumen de MySQL está vacío, después de 01-schema.sql.
-# Crea un usuario de MySQL por servicio con los permisos mínimos que necesita.
-# Es un .sh y no un .sql porque tiene que leer las contraseñas de las variables de entorno.
 set -e
 
 mysql --user=root --password="$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE" <<SQL

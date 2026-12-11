@@ -15,11 +15,14 @@ public class LogoutUseCase implements UseCase {
     public Output execute(Input input) {
         String token = input.get(TOKEN);
         if (isBlank(token)) return UseCaseOutput.error(401, "missing token");
-        sessionStore.delete(token);
-        return UseCaseOutput.json(200, "{\"status\":\"logged out\"}");
+        return deleteAndRespond(token);
     }
 
     private static boolean isBlank(String value) {
         return value == null || value.isBlank();
+    }
+    private Output deleteAndRespond(String token) {
+        sessionStore.delete(token);
+        return UseCaseOutput.json(200, "{\"status\":\"logged out\"}");
     }
 }

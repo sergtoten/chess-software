@@ -40,22 +40,31 @@ public class LoginUseCase implements UseCase {
         String username = input.get(USERNAME);
         String password = input.get(PASSWORD);
         if (isBlank(username) || isBlank(password)) return UseCaseOutput.error(400, "missing username or password");
-        if (password.getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) return UseCaseOutput.error(401, INVALID_CREDENTIALS);
+        if (password.getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) return invalid();
 
         Optional<StoredCredentials> stored = credentialStore.findByUsername(username);
-        if (!passwordMatches(password, stored)) return UseCaseOutput.error(401, INVALID_CREDENTIALS);
+        boolean matches = passwordMatches(password, stored);
+        if (stored.isEmpty() || !matches) return invalid();
 
-        // Seguro: passwordMatches solo devuelve true si stored está presente.
         Session session = Session.start(tokenGenerator.generate(), stored.get().userId(), clock.now());
-        sessionStore.save(session);
-        return UseCaseOutput.json(200, "{\"token\":\"" + session.token() + "\",\"userId\":\"" + session.userId() + "\"}");
+        return saveAndRespond(session);
     }
+
     private boolean passwordMatches(String password, Optional<StoredCredentials> stored) {
         String hash = stored.map(StoredCredentials::passwordHash).orElse(DUMMY_HASH);
-        return passwordVerifier.matches(password, hash) && stored.isPresent();
+        return passwordVerifier.matches(password, hash);
     }
 
     private static boolean isBlank(String value) {
         return value == null || value.isBlank();
+    }
+
+    private Output invalid() {
+        return UseCaseOutput.error(401, INVALID_CREDENTIALS);
+    }
+
+    private Output saveAndRespond(Session session) {
+        sessionStore.save(session);
+        return UseCaseOutput.json(200, "{\"token\":\"" + session.token() + "\",\"userId\":\"" + session.userId() + "\"}");
     }
 }

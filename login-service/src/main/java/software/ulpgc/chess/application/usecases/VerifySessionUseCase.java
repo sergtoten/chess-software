@@ -26,20 +26,26 @@ public class VerifySessionUseCase implements UseCase {
         String token = input.get(TOKEN);
         if (isBlank(token)) return UseCaseOutput.error(401, "missing token");
         Optional<Session> found = sessionStore.find(token);
-        if (found.isEmpty()) return UseCaseOutput.error(401, "invalid or expired session");
+        if (found.isEmpty()) return invalid();
         Session session = found.get();
-        if (session.isExpiredAt(clock.now())) {
-            sessionStore.delete(token);
-            return UseCaseOutput.error(401, "invalid or expired session");
-        }
+        if (session.isExpiredAt(clock.now())) return deleteAndRespond(token);
         Optional<String> nameFound = userDirectory.usernameOf(session.userId());
-        if (nameFound.isEmpty()) return UseCaseOutput.error(401, "invalid or expired session");
+        if (nameFound.isEmpty()) return invalid();
         String username = nameFound.get();
         return UseCaseOutput.json(200, "{\"userId\":\"" + session.userId() + "\",\"username\":\"" + username + "\"}");
     }
 
+    private Output deleteAndRespond(String token) {
+        sessionStore.delete(token);
+        return invalid();
+    }
+
     private static boolean isBlank(String value) {
         return value == null || value.isBlank();
+    }
+
+    private static Output invalid() {
+        return UseCaseOutput.error(401, "invalid or expired session");
     }
 
 }
