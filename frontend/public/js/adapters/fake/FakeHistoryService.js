@@ -1,11 +1,6 @@
-import { HistoryService } from "../ports/HistoryService.js";
+import { HistoryService } from "../../ports/HistoryService.js";
 
-/**
- * Doble de prueba del puerto: sin data lake ni analytics-service.
- * Comprueba el token como nginx (401 si no vale) y devuelve un historial vacío.
- */
 export class FakeHistoryService extends HistoryService {
-    /** @param {import("./FakeAuthService.js").FakeAuthService} auth */
     constructor(auth) {
         super();
         this.auth = auth;

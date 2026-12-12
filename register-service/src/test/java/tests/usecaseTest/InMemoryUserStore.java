@@ -7,7 +7,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
-// Doble de MySqlUserStore: el username es único, como el UNIQUE de la tabla users.
 class InMemoryUserStore implements UserStore {
     record Saved(User user, String passwordHash) {}
 

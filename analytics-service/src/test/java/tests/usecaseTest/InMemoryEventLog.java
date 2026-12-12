@@ -6,7 +6,6 @@ import software.ulpgc.chess.application.ports.EventLog;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Doble del lago: una lista en memoria a la que el test va añadiendo eventos. */
 class InMemoryEventLog implements EventLog {
 
     private final List<LakeEvent> events = new ArrayList<>();

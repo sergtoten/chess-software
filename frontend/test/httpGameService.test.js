@@ -1,8 +1,6 @@
-// Adaptador HTTP probado con un fetch falso: comprueba la petición que construye
-// (ruta, método, parámetros, cabecera Bearer) y la traducción del JSON/FEN al modelo del frontend.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { HttpGameService } from "../public/js/adapters/HttpGameService.js";
+import { HttpGameService } from "../public/js/adapters/http/HttpGameService.js";
 
 const INITIAL = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 const TOKEN = "t0k3n";

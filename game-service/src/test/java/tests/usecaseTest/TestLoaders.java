@@ -18,7 +18,6 @@ import software.ulpgc.chess.infrastructure.adapters.serializer.GameJsonSerialize
 
 import java.time.Duration;
 
-/** Loaders para los tests de casos de uso que no prueban la desconexión: límite tan largo que nunca salta. */
 final class TestLoaders {
 
     private static final Duration NEVER = Duration.ofDays(36_500);

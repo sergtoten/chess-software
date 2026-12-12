@@ -12,7 +12,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-/** Doble de los marts (MySQL): tres colecciones en memoria. */
 class InMemoryAnalyticsStore implements AnalyticsStore {
 
     final Set<String> processed = new HashSet<>();

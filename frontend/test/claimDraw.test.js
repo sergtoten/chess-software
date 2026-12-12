@@ -1,13 +1,12 @@
-// Tablas por los 50 movimientos: GameSession.canClaimDraw y el caso de uso ClaimDraw con un doble del puerto.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ServiceError } from "../public/js/ports/ServiceError.js";
 import { GameSession } from "../public/js/application/GameSession.js";
+import { MemoryStorage } from "../public/js/adapters/storage/MemoryStorage.js";
 import { ClaimDraw } from "../public/js/application/usecases.js";
 
-// Sesión de "ana" (blancas, id u1) en una partida con el contador y el estado que se indiquen.
 function sessionWith({ halfMoveClock, turn = "white", status = "Ongoing" }) {
-    const session = new GameSession();
+    const session = new GameSession(new MemoryStorage());
     session.token = "t0k3n";
     session.player = { id: "u1", name: "ana" };
     session.game = {
@@ -33,7 +32,6 @@ test("con 100 medios movimientos pero la partida terminada no se pueden pedir", 
     assert.equal(sessionWith({ halfMoveClock: 100, status: "Resigned" }).canClaimDraw(), false);
 });
 
-// Doble del puerto: solo claimDraw; apunta la llamada y devuelve la partida en tablas o falla a propósito.
 class SpyGameService {
     calls = [];
     failure = null;

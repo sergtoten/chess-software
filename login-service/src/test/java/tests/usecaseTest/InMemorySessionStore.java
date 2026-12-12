@@ -7,7 +7,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
-// Doble de MySqlSessionStore.
 class InMemorySessionStore implements SessionStore {
     private final Map<String, Session> byToken = new HashMap<>();
 

@@ -96,8 +96,6 @@ class UpdateGameUseCaseTest {
         return new String(output.result(), StandardCharsets.UTF_8);
     }
 
-    // ---------- movimientos válidos ----------
-
     @Test
     @DisplayName("Movimiento legal de blancas: 200, queda en el historial, turno de negras, Ongoing, guardada y lastActivity del reloj")
     void legalMove() {
@@ -209,8 +207,6 @@ class UpdateGameUseCaseTest {
         assertThat(storedGame()).isEqualTo(ongoingGame());
     }
 
-    // ---------- 400: entrada incompleta o mal formada ----------
-
     @Test
     @DisplayName("Sin id o con id mal formado devuelve 400")
     void missingOrMalformedId() {
@@ -241,8 +237,6 @@ class UpdateGameUseCaseTest {
         assertThat(move(WHITE, "e2e4", "King").status()).isEqualTo(400);
         assertThat(storedGame()).isEqualTo(ongoingGame());
     }
-
-    // ---------- 404 / 409 / 403 / 422 ----------
 
     @Test
     @DisplayName("Partida inexistente devuelve 404")

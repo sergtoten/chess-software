@@ -7,7 +7,6 @@ import software.ulpgc.chess.application.ports.MartSerializer;
 
 import java.util.Optional;
 
-/** Estadísticas del jugador de la sesión, leídas del mart player_stats. */
 public class GetStatsUseCase implements UseCase {
 
     private final MartProjector projector;
@@ -25,6 +24,10 @@ public class GetStatsUseCase implements UseCase {
         Optional<String> player = PlayerIdReader.from(input);
         if (player.isEmpty()) return UseCaseOutput.error(400, "missing playerId");
         String playerId = player.get();
+        return getPlayerStats(playerId);
+    }
+
+    private UseCaseOutput getPlayerStats(String playerId) {
         projector.catchUp();
         PlayerStats stats = store.findStats(playerId).orElse(PlayerStats.empty(playerId));
         return UseCaseOutput.json(200, serializer.stats(stats));

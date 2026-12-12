@@ -1,14 +1,13 @@
-// Cuenta atrás del último minuto: GameSession.countdown(ahora) con la hora pasada como parámetro.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { GameSession } from "../public/js/application/GameSession.js";
+import { MemoryStorage } from "../public/js/adapters/storage/MemoryStorage.js";
 
 const START = "2026-12-10T10:00:00Z";
 const T0 = Date.parse(START);
 
-// Partida en curso cuyo último movimiento (o unión) fue en START.
 function sessionWith(overrides = {}) {
-    const session = new GameSession();
+    const session = new GameSession(new MemoryStorage());
     session.game = {
         id: "g1", roomCode: "ABCDEF", white: { id: "u1", name: "ana" }, black: { id: "u2", name: "bea" },
         pieces: {}, turn: "white", moves: [], status: "Ongoing", result: null, lastActivity: START,

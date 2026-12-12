@@ -56,7 +56,6 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Qué eventos publica cada caso de uso (y cuándo no publica ninguno). */
 class GameEventsTest {
 
     private static final Instant T0 = Instant.parse("2026-12-04T10:00:00Z");
@@ -95,8 +94,6 @@ class GameEventsTest {
         events.subscribe(recorder);
     }
 
-    // --- ayudas ---
-
     private void saveOngoing() {
         save(Game.start(ID, CODE, WHITE, Color.White, T0).join(BLACK, T0));
     }
@@ -122,8 +119,6 @@ class GameEventsTest {
     private static PlayedMove played(String from, String to) {
         return new PlayedMove(new Move(Square.at(from), Square.at(to)), Optional.empty());
     }
-
-    // --- un evento por cada cambio ---
 
     @Test
     @DisplayName("Crear una partida publica un solo GameCreated con sus datos")
@@ -221,8 +216,6 @@ class GameEventsTest {
                 new GameFinished(ID, GameStatus.Abandoned, GameResult.BlackWins, T0.plusSeconds(180)));
     }
 
-    // --- sin eventos cuando no cambia nada ---
-
     @Test
     @DisplayName("Las peticiones que fallan no publican nada")
     void failedRequestsPublishNothing() {
@@ -264,8 +257,6 @@ class GameEventsTest {
 
         assertThat(recorder.events()).hasSize(1);
     }
-
-    // --- orden respecto al guardado ---
 
     @Test
     @DisplayName("Cuando llega el evento, la partida ya está guardada con el cambio")

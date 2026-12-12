@@ -8,12 +8,6 @@ import software.ulpgc.chess.application.ports.MartSerializer;
 import java.time.Instant;
 import java.util.List;
 
-/**
- * JSON de las respuestas de analytics-service:
- *   GET /history → {"games":[{"gameId","color","opponent","status","moves","outcome","createdAt","finishedAt"}]}
- *   GET /stats   → {"played","wins","losses","draws"}
- * Gson omite los campos null (sin rival todavía, partida sin terminar...).
- */
 public class MartJsonSerializer implements MartSerializer {
 
     private final Gson gson = new Gson();

@@ -43,8 +43,6 @@ class MoveApplierTest {
         return serializer.serialize(result);
     }
 
-    // ---------- Turno y número de jugada ----------
-
     @Test
     @DisplayName("Un movimiento de las blancas pasa el turno a las negras y no sube el número de jugada")
     void whiteMoveChangesTurnAndKeepsFullMoveNumber() {
@@ -67,8 +65,6 @@ class MoveApplierTest {
         assertThat(serializer.serialize(original)).isEqualTo(INITIAL);
     }
 
-    // ---------- Reloj de medios movimientos ----------
-
     @Test
     @DisplayName("Un movimiento de pieza sin captura suma uno al reloj de medios movimientos")
     void quietPieceMoveIncrementsHalfMoveClock() {
@@ -89,8 +85,6 @@ class MoveApplierTest {
         assertThat(apply("4k3/8/8/3p4/8/8/8/3RK3 w - - 7 20", "d1", "d5"))
                 .isEqualTo("4k3/8/8/3R4/8/8/8/4K3 b - - 0 20");
     }
-
-    // ---------- Derechos de enroque ----------
 
     @Test
     @DisplayName("Si se mueve el rey blanco, las blancas pierden sus dos derechos de enroque")
@@ -134,8 +128,6 @@ class MoveApplierTest {
                 .isEqualTo("4k3/8/8/8/8/8/4K3/8 b - - 1 1");
     }
 
-    // ---------- Enroque ----------
-
     @Test
     @DisplayName("El enroque corto de las blancas mueve el rey a g1 y la torre a f1")
     void whiteShortCastlingMovesTheRook() {
@@ -163,8 +155,6 @@ class MoveApplierTest {
         assertThat(apply("r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 0 1", "e8", "c8"))
                 .isEqualTo("2kr3r/8/8/8/8/8/8/R3K2R w KQ - 1 2");
     }
-
-    // ---------- Promoción ----------
 
     private String applyPromoting(String fen, String from, String to, Piece piece) {
         Position result = applier.applyMove(deserializer.deserialize(fen),

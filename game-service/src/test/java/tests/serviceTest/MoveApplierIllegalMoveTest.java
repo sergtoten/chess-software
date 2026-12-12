@@ -84,8 +84,6 @@ class MoveApplierIllegalMoveTest {
                 .isInstanceOf(IllegalMoveException.class);
     }
 
-    // ---------- Promoción inválida ----------
-
     private Position applyPromoting(String from, String to, Piece piece) {
         return applier.applyMove(deserializer.deserialize("7k/4P3/8/8/8/8/8/4K3 w - - 0 1"),
                 new Move(Square.at(from), Square.at(to)), Optional.of(piece));

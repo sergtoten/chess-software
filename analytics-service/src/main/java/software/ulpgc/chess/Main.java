@@ -22,25 +22,21 @@ import java.sql.SQLException;
 public class Main {
 
     static void main() throws SQLException {
-        // 1. Configuración
         int port = Integer.parseInt(envOrDefault("PORT", "8085"));
         File lakeDir = new File(envOrDefault("LAKE_DIR", "datalake"));
-        String dbUrl = requiredEnv("DB_URL");                 // base analytics (los marts)
-        String usersDbUrl = requiredEnv("USERS_DB_URL");      // base de autenticación (solo users.id y users.username)
+        String dbUrl = requiredEnv("DB_URL");
+        String usersDbUrl = requiredEnv("USERS_DB_URL");
         String dbUser = requiredEnv("DB_USER");
         String dbPassword = requiredEnv("DB_PASSWORD");
 
-        // 2. Adaptadores de salida
         AnalyticsStore store = MySqlAnalyticsStore.createWith(dbUrl, dbUser, dbPassword);
         UserDirectory directory = MySqlUserDirectory.createWith(usersDbUrl, dbUser, dbPassword);
         MartSerializer serializer = new MartJsonSerializer();
 
-        // 3. Proyección del lago a los marts y casos de uso
         MartProjector projector = new MartProjector(new FileEventLog(lakeDir), store, new MartProjection());
         UseCase history = new GetHistoryUseCase(projector, store, directory, serializer);
         UseCase stats = new GetStatsUseCase(projector, store, serializer);
 
-        // 4. Rutas HTTP
         Javalin.create(config -> {
             config.routes.get("/history", c -> execute(c, history));
             config.routes.get("/stats", c -> execute(c, stats));

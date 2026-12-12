@@ -46,7 +46,6 @@ public record Board(Map<Square, Piece> pieces) {
 
     private static Map<Square, Piece> initialMap() {
         return Map.ofEntries(
-                // Piezas blancas (fila 1)
                 Map.entry(Square.at("a1"), Piece.WhiteRook),
                 Map.entry(Square.at("b1"), Piece.WhiteKnight),
                 Map.entry(Square.at("c1"), Piece.WhiteBishop),
@@ -56,7 +55,6 @@ public record Board(Map<Square, Piece> pieces) {
                 Map.entry(Square.at("g1"), Piece.WhiteKnight),
                 Map.entry(Square.at("h1"), Piece.WhiteRook),
 
-                // Peones blancos (fila 2)
                 Map.entry(Square.at("a2"), Piece.WhitePawn),
                 Map.entry(Square.at("b2"), Piece.WhitePawn),
                 Map.entry(Square.at("c2"), Piece.WhitePawn),
@@ -66,7 +64,6 @@ public record Board(Map<Square, Piece> pieces) {
                 Map.entry(Square.at("g2"), Piece.WhitePawn),
                 Map.entry(Square.at("h2"), Piece.WhitePawn),
 
-                // Peones negros (fila 7)
                 Map.entry(Square.at("a7"), Piece.BlackPawn),
                 Map.entry(Square.at("b7"), Piece.BlackPawn),
                 Map.entry(Square.at("c7"), Piece.BlackPawn),
@@ -76,7 +73,6 @@ public record Board(Map<Square, Piece> pieces) {
                 Map.entry(Square.at("g7"), Piece.BlackPawn),
                 Map.entry(Square.at("h7"), Piece.BlackPawn),
 
-                // Piezas negras (fila 8)
                 Map.entry(Square.at("a8"), Piece.BlackRook),
                 Map.entry(Square.at("b8"), Piece.BlackKnight),
                 Map.entry(Square.at("c8"), Piece.BlackBishop),

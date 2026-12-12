@@ -10,7 +10,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 class BCryptPasswordVerifierTest {
 
     private static final String PASSWORD = "secreto123";
-    // Hash como el que guarda register-service (coste 12).
     private static final String HASH = BCrypt.withDefaults().hashToString(12, PASSWORD.toCharArray());
 
     private final BCryptPasswordVerifier verifier = new BCryptPasswordVerifier();

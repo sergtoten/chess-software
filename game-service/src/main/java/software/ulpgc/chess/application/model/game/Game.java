@@ -20,8 +20,6 @@ public record Game(
         Instant createdAt,
         Instant lastActivity
 ) {
-    private static final int HALF_MOVES_FOR_DRAW = 100;
-
     public Game {
         moves = List.copyOf(moves);
     }
@@ -33,15 +31,14 @@ public record Game(
     }
 
     public Game join(Player guest, Instant now) {
-        Optional<Player> whitePlayer = fillSeat(white, guest);
-        Optional<Player> blackPlayer = fillSeat(black, guest);
-        return new Game(id, roomCode, whitePlayer, blackPlayer, position, moves, GameStatus.Ongoing, result, createdAt, now);
+        return new Game(id, roomCode, fillSeat(white, guest), fillSeat(black, guest),
+                position, moves, GameStatus.Ongoing, result, createdAt, now);
     }
 
     public Game withMove(PlayedMove playedMove, Position nextPosition, GameStatus newStatus, Instant now) {
         List<PlayedMove> newMoves = new ArrayList<>(moves);
         newMoves.add(playedMove);
-        Optional<GameResult> newResult = resultOf(newStatus, nextPosition.turn());
+        Optional<GameResult> newResult = GameResult.after(newStatus, nextPosition.turn());
         return with(nextPosition, newMoves, newStatus, newResult, now);
     }
 
@@ -62,7 +59,7 @@ public record Game(
     }
 
     public boolean canClaimDraw() {
-        return isInProgress() && position.halfMoveClock() >= HALF_MOVES_FOR_DRAW;
+        return isInProgress() && position.drawClaimable();
     }
 
     public boolean isInProgress() {
@@ -80,7 +77,7 @@ public record Game(
     }
 
     private Game finish(GameStatus endStatus, Color loser, Instant endedAt) {
-        return with(position, moves, endStatus, resultOf(endStatus, loser), endedAt);
+        return with(position, moves, endStatus, GameResult.after(endStatus, loser), endedAt);
     }
 
     private Game with(Position newPosition, List<PlayedMove> newMoves, GameStatus newStatus,
@@ -90,14 +87,6 @@ public record Game(
 
     private static boolean sits(Optional<Player> seat, String playerId) {
         return seat.map(player -> player.id().equals(playerId)).orElse(false);
-    }
-
-    private static Optional<GameResult> resultOf(GameStatus status, Color loser) {
-        return switch (status) {
-            case Resigned, Checkmate, Abandoned, TimedOut -> Optional.of(loser == Color.White ? GameResult.BlackWins : GameResult.WhiteWins);
-            case Stalemate -> Optional.of(GameResult.Draw);
-            default -> Optional.empty();
-        };
     }
 
     private static Optional<Player> seatFor(Color creatorColor, Color seatColor, Player creator) {

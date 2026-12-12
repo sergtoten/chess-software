@@ -9,10 +9,6 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Optional;
 
-/**
- * Nombre de un usuario, leído de la tabla users de la base de autenticación.
- * La cuenta analytics solo puede leer las columnas id y username (GRANT por columnas).
- */
 public class MySqlUserDirectory implements UserDirectory {
 
     private static final String SELECT_USERNAME_BY_ID = "SELECT username FROM users WHERE id = ?";

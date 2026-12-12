@@ -6,7 +6,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
-/** Doble de la tabla users: id → nombre. */
 class InMemoryUserDirectory implements UserDirectory {
 
     private final Map<String, String> names = new HashMap<>();

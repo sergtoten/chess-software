@@ -1,6 +1,5 @@
 package software.ulpgc.chess.application.model;
 
-/** Cómo le fue la partida a un jugador concreto (el resultado visto desde su color). */
 public enum Outcome {
     Win, Loss, Draw;
 

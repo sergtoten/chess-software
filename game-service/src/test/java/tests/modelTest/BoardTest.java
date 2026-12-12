@@ -79,8 +79,6 @@ class BoardTest {
         assertThat(serializer.serialize(original)).isEqualTo(BOTH_SIDES);
     }
 
-    // ---------- Promoción ----------
-
     private String movePromoting(String fen, String from, String to, Piece piece) {
         Board board = deserializer.deserialize(fen);
         Board moved = board.move(Square.at(from), Square.at(to));

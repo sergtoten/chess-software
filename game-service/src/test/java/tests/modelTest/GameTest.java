@@ -79,8 +79,6 @@ class GameTest {
         assertThat(game.moves()).isEmpty();
     }
 
-    // ---------- withMove ----------
-
     private static final Instant MOVED = Instant.parse("2026-11-18T10:06:00Z");
     private static final String AFTER_E4 = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1";
     private static final String AFTER_E5 = "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2";
@@ -164,8 +162,6 @@ class GameTest {
         assertThat(afterLastMove(AFTER_E4, GameStatus.Check).result()).isEmpty();
     }
 
-    // ---------- resign ----------
-
     private static final Instant RESIGNED = Instant.parse("2026-11-18T10:07:00Z");
 
     @Test
@@ -185,8 +181,6 @@ class GameTest {
         assertThat(game.result()).contains(GameResult.WhiteWins);
     }
 
-    // ---------- timeOut ----------
-
     @Test
     @DisplayName("Si se agota el tiempo de las blancas, ganan las negras")
     void whiteTimesOutMeansBlackWins() {
@@ -203,8 +197,6 @@ class GameTest {
         assertThat(game.status()).isEqualTo(GameStatus.TimedOut);
         assertThat(game.result()).contains(GameResult.WhiteWins);
     }
-
-    // ---------- regla de los 50 movimientos ----------
 
     private static final String CLOCK_99 = "4k3/8/8/8/8/8/8/4K3 w - - 99 60";
     private static final String CLOCK_100 = "4k3/8/8/8/8/8/8/4K3 w - - 100 60";
@@ -240,8 +232,6 @@ class GameTest {
         assertThat(drawn.white()).isEqualTo(before.white());
         assertThat(drawn.black()).isEqualTo(before.black());
     }
-
-    // ---------- colorOf ----------
 
     @Test
     @DisplayName("colorOf con el id del jugador de blancas devuelve White")

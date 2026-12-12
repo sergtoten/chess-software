@@ -1,6 +1,5 @@
 package software.ulpgc.chess.application.model;
 
-/** Una fila del mart player_stats. */
 public record PlayerStats(String playerId, int played, int wins, int losses, int draws) {
 
     public static PlayerStats empty(String playerId) {

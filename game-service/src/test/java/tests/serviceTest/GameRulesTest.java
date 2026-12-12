@@ -69,8 +69,6 @@ class GameRulesTest {
                 .toList();
     }
 
-    // ---------- Posición inicial ----------
-
     @Test
     @DisplayName("En la posición inicial las blancas tienen 20 movimientos legales")
     void initialPositionWhiteHasTwentyLegalMoves() {
@@ -89,8 +87,6 @@ class GameRulesTest {
         assertThat(statusOf(INITIAL, Color.White)).isEqualTo(GameStatus.Ongoing);
         assertThat(statusOf(INITIAL, Color.Black)).isEqualTo(GameStatus.Ongoing);
     }
-
-    // ---------- Jaque mate ----------
 
     @Test
     @DisplayName("El mate del loco es jaque mate para las blancas")
@@ -116,8 +112,6 @@ class GameRulesTest {
         assertThat(statusOf(BACK_RANK_MATE, Color.Black)).isEqualTo(GameStatus.Checkmate);
     }
 
-    // ---------- Rey ahogado ----------
-
     @Test
     @DisplayName("Sin jaque y sin movimientos legales es rey ahogado")
     void stalemateIsDetected() {
@@ -129,8 +123,6 @@ class GameRulesTest {
     void stalemateHasNoLegalMoves() {
         assertThat(rules.legalMoves(board(STALEMATE), Color.Black, State.initial())).isEmpty();
     }
-
-    // ---------- Jaque que no es mate ----------
 
     @Test
     @DisplayName("Con el rey en jaque solo valen los movimientos que lo resuelven")
@@ -158,8 +150,6 @@ class GameRulesTest {
                 move("e1", "d2"), move("e1", "e2"), move("e1", "f2"));
     }
 
-    // ---------- Reglas del rey y piezas clavadas ----------
-
     @Test
     @DisplayName("El rey no puede moverse a una casilla atacada")
     void kingCannotMoveIntoAttackedSquare() {
@@ -180,8 +170,6 @@ class GameRulesTest {
                 move("e1", "d1"), move("e1", "d2"), move("e1", "f1"), move("e1", "f2"));
     }
 
-    // ---------- Independencia del tablero original ----------
-
     @Test
     @DisplayName("Calcular los movimientos legales no modifica el tablero")
     void legalMovesDoNotModifyTheBoard() {
@@ -189,8 +177,6 @@ class GameRulesTest {
         rules.legalMoves(original, Color.White, State.initial());
         assertThat(original.equals(board(INITIAL))).isTrue();
     }
-
-    // ---------- Enroque ----------
 
     @Test
     @DisplayName("Las blancas pueden enrocar en corto y en largo si el camino está libre")

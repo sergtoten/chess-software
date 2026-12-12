@@ -46,8 +46,6 @@ class MoveGenerateTest {
                 .toList();
     }
 
-    // ---------- Caballo ----------
-
     @Test
     @DisplayName("El caballo en el centro tiene ocho destinos")
     void knightInTheCenter() {
@@ -66,7 +64,6 @@ class MoveGenerateTest {
     @Test
     @DisplayName("El caballo salta sobre las piezas, no puede caer en una propia y captura una rival")
     void knightJumpsOverAndCaptures() {
-        // pieza propia en f6, rival en g5, piezas de por medio en e5 y d4
         List<Move> moves = movesFrom("8/8/5P2/4P1p1/3PN3/8/8/8", "e4");
 
         assertThat(moves).doesNotContain(move("e4", "f6"));
@@ -75,8 +72,6 @@ class MoveGenerateTest {
                 move("e4", "c3"), move("e4", "c5"), move("e4", "d2"), move("e4", "d6"),
                 move("e4", "f2"), move("e4", "g3"), move("e4", "g5"));
     }
-
-    // ---------- Rey ----------
 
     @Test
     @DisplayName("El rey en el centro tiene ocho destinos")
@@ -101,12 +96,9 @@ class MoveGenerateTest {
         assertThat(moves).containsExactlyInAnyOrder(move("a1", "b1"), move("a1", "b2"));
     }
 
-    // ---------- Alfil, torre y dama ----------
-
     @Test
     @DisplayName("El alfil se detiene ante una pieza propia y captura una rival")
     void bishopBlockedAndCapturing() {
-        // alfil en c1, peón propio en d2, peón rival en a3
         assertThat(movesFrom("8/8/8/8/8/p7/3P4/2B5", "c1")).containsExactlyInAnyOrder(
                 move("c1", "b2"), move("c1", "a3"));
     }
@@ -142,8 +134,6 @@ class MoveGenerateTest {
     void queenOnEmptyBoard() {
         assertThat(movesFrom("8/8/8/8/3Q4/8/8/8", "d4")).hasSize(27);
     }
-
-    // ---------- Peón ----------
 
     @Test
     @DisplayName("El peón blanco en su fila inicial avanza una o dos casillas")
@@ -182,7 +172,6 @@ class MoveGenerateTest {
     @Test
     @DisplayName("El peón captura en diagonal solo piezas rivales")
     void pawnCapturesOnlyRivals() {
-        // rival en d3, pieza propia en f3
         assertThat(movesFrom("8/8/8/8/8/3p1P2/4P3/8", "e2")).containsExactlyInAnyOrder(
                 move("e2", "e3"), move("e2", "e4"), move("e2", "d3"));
     }
@@ -199,8 +188,6 @@ class MoveGenerateTest {
     void pawnOnLastRank() {
         assertThat(movesFrom("4P3/8/8/8/8/8/8/8", "e8")).isEmpty();
     }
-
-    // ---------- Conjunto ----------
 
     @Test
     @DisplayName("En la posición inicial las blancas tienen veinte movimientos")

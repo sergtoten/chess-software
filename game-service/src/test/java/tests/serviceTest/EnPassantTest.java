@@ -24,10 +24,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Comer al paso: la casilla en el State, la captura legal solo justo después y el peón capturado fuera del tablero. */
 class EnPassantTest {
 
-    /** Blancas con peón en e5; negras acaban de jugar f7f5 (casilla al paso f6). */
     private static final String WHITE_CAN_CAPTURE = "rnbqkbnr/ppp1p1pp/8/3pPp2/8/8/PPPP1PPP/RNBQKBNR w KQkq f6 0 3";
 
     private final GameRules rules = new GameRules(
@@ -100,7 +98,6 @@ class EnPassantTest {
     @Test
     @DisplayName("No se puede comer al paso si, al quitar los dos peones de la fila, el rey queda en jaque")
     void captureThatExposesTheKingIsIllegal() {
-        // Rey blanco en a5, torre negra en h5: entre ellos solo están los peones d5 y e5.
         assertThat(legalMoves("8/8/8/K2pP2r/8/8/8/4k3 w - d6 0 1")).doesNotContain(move("e5", "d6"));
     }
 }

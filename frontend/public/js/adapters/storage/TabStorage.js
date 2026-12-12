@@ -1,12 +1,13 @@
-// Recuerda, por pestaña (sessionStorage), el token de sesión y en qué partida estoy.
-// Por pestaña y no localStorage: así en dos pestañas del mismo navegador se puede entrar
-// con dos cuentas distintas (dos jugadores). Al cerrar la pestaña se olvida el token.
+import { SessionStorage } from "../../ports/SessionStorage.js";
 
 const TOKEN = "chess.token";
 const GAME = "chess.gameId";
 
-export class TabStorage {
-    constructor(storage = sessionStorage) { this.storage = storage; }
+export class TabStorage extends SessionStorage {
+    constructor(storage = sessionStorage) {
+        super();
+        this.storage = storage;
+    }
 
     loadToken() { return this.storage.getItem(TOKEN); }
 

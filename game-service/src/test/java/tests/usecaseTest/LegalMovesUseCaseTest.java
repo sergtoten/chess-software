@@ -87,8 +87,6 @@ class LegalMovesUseCaseTest {
                 .asList().stream().map(e -> e.getAsString()).toList();
     }
 
-    // ---------- movimientos devueltos ----------
-
     @Test
     @DisplayName("Posición inicial, pide blancas con su turno: 200 con los 20 movimientos")
     void initialPositionWhite() {
@@ -143,8 +141,6 @@ class LegalMovesUseCaseTest {
         assertThat(output.status()).isEqualTo(200);
         assertThat(moves(output)).containsExactlyInAnyOrder("e1e2", "e1d1", "e1f1");
     }
-
-    // ---------- errores ----------
 
     @Test
     @DisplayName("Id ausente o mal formado: 400")

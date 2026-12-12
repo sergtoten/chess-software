@@ -2,8 +2,6 @@ package software.ulpgc.chess.application.model;
 
 import java.time.Instant;
 import java.util.Optional;
-
-/** Una fila del mart games_history: el resumen de una partida construido a partir de sus eventos. */
 public record GameRecord(
         String gameId,
         Optional<String> whiteId,

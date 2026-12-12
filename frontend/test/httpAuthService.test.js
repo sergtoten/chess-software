@@ -1,8 +1,6 @@
-// Adaptador HTTP de cuentas probado con un fetch falso: comprueba la petición que construye
-// (ruta, método, cuerpo, cabecera Bearer) y la traducción de la respuesta.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { HttpAuthService } from "../public/js/adapters/HttpAuthService.js";
+import { HttpAuthService } from "../public/js/adapters/http/HttpAuthService.js";
 
 function fakeFetch(status, body) {
     const calls = [];

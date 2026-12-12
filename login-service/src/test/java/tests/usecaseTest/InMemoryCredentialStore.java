@@ -7,7 +7,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
-// Doble de MySqlCredentialStore: usuarios preparados por el test.
 class InMemoryCredentialStore implements CredentialStore {
     private final Map<String, StoredCredentials> byUsername = new HashMap<>();
 

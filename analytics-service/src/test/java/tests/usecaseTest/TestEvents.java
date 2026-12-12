@@ -11,7 +11,6 @@ import software.ulpgc.chess.application.model.event.PlayerJoined;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Eventos del lago para los tests, cada uno con su eventId distinto (como los pone game-service). */
 final class TestEvents {
 
     static GameCreated created(String gameId, String playerId, Color color, Instant at) {
@@ -30,7 +29,6 @@ final class TestEvents {
         return new GameFinished(id(), gameId, at, result, reason);
     }
 
-    /** Mate del loco completo: 7 eventos, ganan negras. */
     static LakeEvent[] foolsMate(String gameId, String white, String black, Instant at) {
         return new LakeEvent[]{
                 created(gameId, white, Color.White, at),

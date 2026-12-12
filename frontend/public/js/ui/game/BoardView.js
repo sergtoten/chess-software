@@ -1,11 +1,7 @@
-// Pinta el tablero y avisa de los clics. No sabe nada de HTTP ni de casos de uso:
-// recibe la partida ya traducida y una función a la que llamar con la casilla pulsada.
-
 const GLYPHS = { king: "♚", queen: "♛", rook: "♜", bishop: "♝", knight: "♞", pawn: "♟" };
-const TEXT_STYLE = "︎"; // evita que algunos sistemas pinten ♟ como emoji
+const TEXT_STYLE = "︎";
 
 export class BoardView {
-    /** @param {HTMLElement} element @param {(square: string) => void} onSquareClick */
     constructor(element, onSquareClick) {
         this.element = element;
         element.addEventListener("click", event => {
@@ -14,12 +10,6 @@ export class BoardView {
         });
     }
 
-    /**
-     * @param {import("../ports/GameService.js").Game} game
-     * @param {'white'|'black'|null} orientation  color que queda abajo
-     * @param {string|null} selected  casilla seleccionada
-     * @param {string[]} [targets]  casillas a las que puede ir la pieza seleccionada (pistas)
-     */
     render(game, orientation, selected, targets = []) {
         const files = orientation === "black" ? "hgfedcba" : "abcdefgh";
         const ranks = orientation === "black" ? "12345678" : "87654321";
@@ -53,7 +43,7 @@ export class BoardView {
 }
 
 function isLight(file, rank) {
-    return ("abcdefgh".indexOf(file) + Number(rank)) % 2 === 0; // a1 oscura, h1 clara
+    return ("abcdefgh".indexOf(file) + Number(rank)) % 2 === 0;
 }
 
 function label(kind, text) {

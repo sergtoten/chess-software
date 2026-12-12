@@ -25,13 +25,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * Lee el data lake: ficheros {@code AAAA-MM-DD.jsonl} con una línea JSON por evento.
- * Ordenar los ficheros por nombre es ordenarlos por fecha; dentro de cada uno, las líneas ya van en orden.
- *
- * Una línea que no se entiende se salta y se apunta en el log: suele ser la última,
- * a medio escribir por game-service; en la siguiente lectura ya estará completa.
- */
 public class FileEventLog implements EventLog {
 
     private static final Logger LOG = LoggerFactory.getLogger(FileEventLog.class);

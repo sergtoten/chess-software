@@ -51,8 +51,8 @@ public class GetHistoryUseCaseTest {
     public void gamesComeNewestFirstSeenFromThePlayerWhoAsks() {
         directory.add("bob", "Bob");
         directory.add("carl", "Carl");
-        lake.add(foolsMate("g1", "ana", "bob", T0));                       // ana blancas: pierde
-        lake.add(foolsMate("g2", "carl", "ana", T0.plusSeconds(3600)));     // ana negras: gana
+        lake.add(foolsMate("g1", "ana", "bob", T0));
+        lake.add(foolsMate("g2", "carl", "ana", T0.plusSeconds(3600)));
 
         UseCase.Output output = history.execute(as("ana"));
 

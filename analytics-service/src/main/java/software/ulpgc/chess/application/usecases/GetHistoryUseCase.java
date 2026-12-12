@@ -12,7 +12,6 @@ import software.ulpgc.chess.application.ports.UserDirectory;
 import java.util.List;
 import java.util.Optional;
 
-/** "Mis partidas": las partidas del jugador de la sesión, leídas del mart games_history. */
 public class GetHistoryUseCase implements UseCase {
 
     private final MartProjector projector;
@@ -33,14 +32,12 @@ public class GetHistoryUseCase implements UseCase {
         if (player.isEmpty()) return UseCaseOutput.error(400, "missing playerId");
         String playerId = player.get();
         projector.catchUp();
-        List<HistoryEntry> games = store.gamesOf(playerId).stream()
-                .map(game -> entryFor(game, playerId))
-                .toList();
+        List<HistoryEntry> games = gamesOf(playerId);
         return UseCaseOutput.json(200, serializer.history(games));
     }
 
     private HistoryEntry entryFor(GameRecord game, String playerId) {
-        Color color = game.colorOf(playerId).orElseThrow();   // gamesOf solo devuelve partidas suyas
+        Color color = game.colorOf(playerId).orElseThrow();
         return new HistoryEntry(
                 game.gameId(),
                 color,
@@ -50,5 +47,11 @@ public class GetHistoryUseCase implements UseCase {
                 game.result().map(result -> Outcome.of(result, color)),
                 game.createdAt(),
                 game.finishedAt());
+    }
+
+    private List<HistoryEntry> gamesOf(String playerId) {
+        return store.gamesOf(playerId).stream()
+                .map(game -> entryFor(game, playerId))
+                .toList();
     }
 }

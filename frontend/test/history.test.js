@@ -1,10 +1,10 @@
-// "Mis partidas": adaptador HTTP de analytics-service (con un fetch falso) y caso de uso LoadMyGames.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { HttpHistoryService } from "../public/js/adapters/HttpHistoryService.js";
-import { FakeAuthService } from "../public/js/adapters/FakeAuthService.js";
-import { FakeHistoryService } from "../public/js/adapters/FakeHistoryService.js";
+import { HttpHistoryService } from "../public/js/adapters/http/HttpHistoryService.js";
+import { FakeAuthService } from "../public/js/adapters/fake/FakeAuthService.js";
+import { FakeHistoryService } from "../public/js/adapters/fake/FakeHistoryService.js";
 import { GameSession } from "../public/js/application/GameSession.js";
+import { MemoryStorage } from "../public/js/adapters/storage/MemoryStorage.js";
 import { LoadMyGames } from "../public/js/application/historyUsecases.js";
 
 function fakeFetch(status, body) {
@@ -56,7 +56,7 @@ test("LoadMyGames devuelve partidas y estadísticas pidiéndolas con el token de
         history: async token => { tokens.push(token); return [{ gameId: "g1" }]; },
         stats: async token => { tokens.push(token); return { played: 1, wins: 1, losses: 0, draws: 0 }; },
     };
-    const session = new GameSession();
+    const session = new GameSession(new MemoryStorage());
     session.token = "t0k3n";
 
     const mine = await new LoadMyGames(spy, session).execute();
@@ -68,5 +68,5 @@ test("LoadMyGames devuelve partidas y estadísticas pidiéndolas con el token de
 test("LoadMyGames sin haber iniciado sesión falla con 401", async () => {
     const history = new FakeHistoryService(new FakeAuthService());
 
-    await assert.rejects(new LoadMyGames(history, new GameSession()).execute(), { status: 401 });
+    await assert.rejects(new LoadMyGames(history, new GameSession(new MemoryStorage())).execute(), { status: 401 });
 });

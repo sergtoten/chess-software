@@ -1,23 +1,20 @@
-// Casos de uso del frontend probados con los dobles (FakeAuthService + FakeGameService) en lugar
-// de los adaptadores HTTP: demuestra que el adaptador de comunicación se sustituye sin tocar los casos de uso.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { FakeAuthService } from "../public/js/adapters/FakeAuthService.js";
-import { FakeGameService } from "../public/js/adapters/FakeGameService.js";
+import { FakeAuthService } from "../public/js/adapters/fake/FakeAuthService.js";
+import { FakeGameService } from "../public/js/adapters/fake/FakeGameService.js";
 import { GameSession } from "../public/js/application/GameSession.js";
+import { MemoryStorage } from "../public/js/adapters/storage/MemoryStorage.js";
 import { Register } from "../public/js/application/authUsecases.js";
 import { CreateRoom, JoinRoom, MakeMove, RefreshGame, Resign } from "../public/js/application/usecases.js";
 
 const PASSWORD = "12345678";
 
-// Una pestaña con sesión abierta (cuenta nueva) contra los dobles compartidos.
 async function loggedIn(auth, username) {
-    const session = new GameSession();
+    const session = new GameSession(new MemoryStorage());
     await new Register(auth, session).execute(username, PASSWORD);
     return session;
 }
 
-// Dos pestañas (dos cuentas) en la misma partida.
 async function ongoingGame() {
     const auth = new FakeAuthService();
     const service = new FakeGameService(auth);
@@ -90,7 +87,7 @@ test("rendirse termina la partida con victoria del rival", async () => {
 
 test("crear sala sin haber hecho login da 401", async () => {
     const auth = new FakeAuthService();
-    await assert.rejects(new CreateRoom(new FakeGameService(auth), new GameSession()).execute(), { status: 401 });
+    await assert.rejects(new CreateRoom(new FakeGameService(auth), new GameSession(new MemoryStorage())).execute(), { status: 401 });
 });
 
 test("una tercera cuenta que no juega en la partida no puede mover: 403", async () => {

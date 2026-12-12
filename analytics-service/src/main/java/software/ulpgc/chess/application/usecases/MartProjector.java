@@ -12,12 +12,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
-/**
- * Pone los marts al día con el lago: aplica, en orden, los eventos que todavía no se han aplicado.
- * Se llama antes de cada consulta (proyección perezosa, como el timeout de game-service): sin hilos.
- *
- * Kappa: para rehacer los marts basta con vaciar las tablas; la siguiente consulta relee el lago entero.
- */
 public class MartProjector {
 
     private final EventLog log;
@@ -30,7 +24,6 @@ public class MartProjector {
         this.projection = projection;
     }
 
-    /** synchronized: dos consultas a la vez no deben aplicar el mismo evento dos veces. */
     public synchronized void catchUp() {
         Set<String> done = store.processedEventIds();
         for (LakeEvent event : log.readAll())

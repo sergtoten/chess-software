@@ -60,7 +60,7 @@ public class FileEventLogTest {
     public void aBrokenLineIsSkippedAndTheRestIsRead() throws IOException {
         write("2026-12-07.jsonl",
                 createdLine("e1", "g1"),
-                "{\"eventId\":\"e2\",\"type\":\"MoveMa",           // a medio escribir
+                "{\"eventId\":\"e2\",\"type\":\"MoveMa",
                 "",
                 moveLine("e3", "g1"));
 
@@ -76,7 +76,6 @@ public class FileEventLogTest {
         assertThat(eventIds()).containsExactly("e1");
     }
 
-    /** Líneas copiadas tal cual del lago que escribe game-service: si cambia su formato, este test falla. */
     @Test
     public void understandsTheLinesWrittenByGameService() throws IOException {
         write("2026-12-07.jsonl",

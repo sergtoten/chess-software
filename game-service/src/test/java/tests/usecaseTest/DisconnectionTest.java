@@ -45,7 +45,6 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Abandono por desconexión a través de los casos de uso: GameLoader + DisconnectionPolicy con un límite real. */
 class DisconnectionTest {
 
     private static final Duration LIMIT = Duration.ofSeconds(180);

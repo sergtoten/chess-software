@@ -6,7 +6,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
-// Doble de MySqlUserDirectory.
 class InMemoryUserDirectory implements UserDirectory {
     private final Map<String, String> usernamesById = new HashMap<>();
 

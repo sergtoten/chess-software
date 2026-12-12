@@ -1,21 +1,14 @@
-import { GameService } from "../ports/GameService.js";
-import { ServiceError } from "../ports/ServiceError.js";
+import { GameService } from "../../ports/GameService.js";
+import { ServiceError } from "../../ports/ServiceError.js";
+import { colorOf, initialPieces, isInProgress } from "./fakeGames.js";
 
 const PROMOTION_LETTERS = { Queen: "q", Rook: "r", Bishop: "b", Knight: "n" };
+const HALF_MOVES_FOR_DRAW = 100;
 
-/**
- * Doble de prueba del puerto: guarda las partidas en memoria y no usa la red.
- * Sirve para los tests de los casos de uso y para ver la UI sin backend
- * (abrir index.html?fake). Imita los códigos de error del backend, pero NO
- * valida las reglas del ajedrez: mueve la pieza a donde se le diga.
- * El creador juega siempre con blancas para que los tests sean deterministas.
- * Como nginx, pregunta a FakeAuthService de quién es el token (401 si no vale).
- */
 export class FakeGameService extends GameService {
     #games = new Map();
     #nextId = 1;
 
-    /** @param {import("./FakeAuthService.js").FakeAuthService} auth */
     constructor(auth) {
         super();
         this.auth = auth;
@@ -51,12 +44,7 @@ export class FakeGameService extends GameService {
     }
 
     async makeMove(token, gameId, move, promotion) {
-        const player = this.auth.playerOf(token);
-        const game = this.#find(gameId);
-        if (!isInProgress(game)) throw new ServiceError(409, "game is not in progress");
-        const color = colorOf(game, player);
-        if (!color) throw new ServiceError(403, "not a player of this game");
-        if (color !== game.turn) throw new ServiceError(409, "not your turn");
+        const { game, color } = this.#seatOnTurn(token, gameId);
         const from = move.slice(0, 2), to = move.slice(2, 4);
         const piece = game.pieces[from];
         if (!piece || piece.color !== color) throw new ServiceError(422, "illegal move");
@@ -68,30 +56,20 @@ export class FakeGameService extends GameService {
     }
 
     async resign(token, gameId) {
-        const player = this.auth.playerOf(token);
-        const game = this.#find(gameId);
-        if (!isInProgress(game)) throw new ServiceError(409, "game is not in progress");
-        const color = colorOf(game, player);
-        if (!color) throw new ServiceError(403, "not a player of this game");
+        const { game, color } = this.#seat(token, gameId);
         game.status = "Resigned";
         game.result = color === "white" ? "BlackWins" : "WhiteWins";
         return structuredClone(game);
     }
 
     async claimDraw(token, gameId) {
-        const player = this.auth.playerOf(token);
-        const game = this.#find(gameId);
-        if (!isInProgress(game)) throw new ServiceError(409, "game is not in progress");
-        const color = colorOf(game, player);
-        if (!color) throw new ServiceError(403, "not a player of this game");
-        if (color !== game.turn) throw new ServiceError(409, "not your turn");
-        if (game.halfMoveClock < 100) throw new ServiceError(409, "fifty-move rule not reached");
+        const { game } = this.#seatOnTurn(token, gameId);
+        if (game.halfMoveClock < HALF_MOVES_FOR_DRAW) throw new ServiceError(409, "fifty-move rule not reached");
         game.status = "DrawClaimed";
         game.result = "Draw";
         return structuredClone(game);
     }
 
-    /** Sin reglas de ajedrez no sabe qué es legal: devuelve [] (la UI no pinta pistas y deja mover libre). */
     async legalMoves(token, gameId) {
         const player = this.auth.playerOf(token);
         const game = this.#find(gameId);
@@ -99,31 +77,24 @@ export class FakeGameService extends GameService {
         return [];
     }
 
+    #seat(token, gameId) {
+        const player = this.auth.playerOf(token);
+        const game = this.#find(gameId);
+        if (!isInProgress(game)) throw new ServiceError(409, "game is not in progress");
+        const color = colorOf(game, player);
+        if (!color) throw new ServiceError(403, "not a player of this game");
+        return { game, color };
+    }
+
+    #seatOnTurn(token, gameId) {
+        const seat = this.#seat(token, gameId);
+        if (seat.color !== seat.game.turn) throw new ServiceError(409, "not your turn");
+        return seat;
+    }
+
     #find(gameId) {
         const game = this.#games.get(gameId);
         if (!game) throw new ServiceError(404, "game not found");
         return game;
     }
-}
-
-function isInProgress(game) {
-    return game.status === "Ongoing" || game.status === "Check";
-}
-
-function colorOf(game, player) {
-    if (game.white?.id === player.id) return "white";
-    if (game.black?.id === player.id) return "black";
-    return null;
-}
-
-function initialPieces() {
-    const back = ["rook", "knight", "bishop", "queen", "king", "bishop", "knight", "rook"];
-    const pieces = {};
-    [..."abcdefgh"].forEach((file, i) => {
-        pieces[file + "1"] = { color: "white", type: back[i] };
-        pieces[file + "2"] = { color: "white", type: "pawn" };
-        pieces[file + "7"] = { color: "black", type: "pawn" };
-        pieces[file + "8"] = { color: "black", type: back[i] };
-    });
-    return pieces;
 }

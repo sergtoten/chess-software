@@ -44,7 +44,6 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Tiempo agotado por inactividad a través de los casos de uso: GameLoader con los dos límites reales (180 s). */
 class InactivityTest {
 
     private static final Duration LIMIT = Duration.ofSeconds(180);

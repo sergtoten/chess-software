@@ -59,7 +59,7 @@ public class GetStatsUseCaseTest {
                 move("g1", "e2e4", "Ongoing", T0.plusSeconds(2)));
         assertThat(body(stats.execute(as("ana")))).isEqualTo("{\"played\":0,\"wins\":0,\"losses\":0,\"draws\":0}");
 
-        lake.add(finished("g1", GameResult.BlackWins, "Resigned", T0.plusSeconds(3)));   // game-service escribe el final
+        lake.add(finished("g1", GameResult.BlackWins, "Resigned", T0.plusSeconds(3)));
 
         assertThat(body(stats.execute(as("ana")))).isEqualTo("{\"played\":1,\"wins\":0,\"losses\":1,\"draws\":0}");
         assertThat(body(stats.execute(as("bob")))).isEqualTo("{\"played\":1,\"wins\":1,\"losses\":0,\"draws\":0}");

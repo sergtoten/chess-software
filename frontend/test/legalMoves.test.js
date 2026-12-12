@@ -1,14 +1,12 @@
-// Pistas de movimientos: caso de uso LoadLegalMoves con un doble del puerto que cuenta las llamadas,
-// y GameSession.targetsFrom (de la lista UCI a las casillas de destino de una pieza).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ServiceError } from "../public/js/ports/ServiceError.js";
 import { GameSession } from "../public/js/application/GameSession.js";
+import { MemoryStorage } from "../public/js/adapters/storage/MemoryStorage.js";
 import { LoadLegalMoves } from "../public/js/application/usecases.js";
 
 const MOVES = ["g1f3", "g1h3", "e2e4"];
 
-// Doble del puerto: solo legalMoves; apunta cada llamada y puede fallar a propósito.
 class SpyGameService {
     calls = [];
     failure = null;
@@ -20,9 +18,8 @@ class SpyGameService {
     }
 }
 
-// Sesión de "ana" (blancas) en una partida en curso; turn decide a quién le toca.
 function sessionWithTurn(turn) {
-    const session = new GameSession();
+    const session = new GameSession(new MemoryStorage());
     session.token = "t0k3n";
     session.player = { id: "u1", name: "ana" };
     session.game = {
@@ -71,7 +68,7 @@ test("tras un movimiento (posición nueva) vuelve a preguntar", async () => {
     const useCase = new LoadLegalMoves(service, session);
     await useCase.execute();
 
-    session.game = { ...session.game, moves: ["e2e4", "e7e5"] };   // ha vuelto a tocarme tras dos jugadas
+    session.game = { ...session.game, moves: ["e2e4", "e7e5"] };
     await useCase.execute();
 
     assert.equal(service.calls.length, 2);
@@ -93,7 +90,7 @@ test("si el servicio falla propaga el error y la siguiente llamada reintenta", a
 });
 
 test("targetsFrom devuelve las casillas de destino de la pieza indicada", () => {
-    const session = new GameSession();
+    const session = new GameSession(new MemoryStorage());
     session.legalMoves = MOVES;
 
     assert.deepEqual(session.targetsFrom("g1"), ["f3", "h3"]);
