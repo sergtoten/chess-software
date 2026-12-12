@@ -88,7 +88,7 @@ services:
       LAKE_DIR: /datalake
       LOG_DIR: /logs
     volumes:
-      - datalake-data:/datalake:ro      # solo lee el lago; lo escribe game-service
+      - datalake-data:/datalake:ro
       - "./logs:/logs"
     depends_on:
       mysql-db:
