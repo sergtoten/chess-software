@@ -623,3 +623,33 @@ jugador sabe antes de mover si una pieza está clavada o si el rey está en jaqu
 <img width="719" height="628" alt="image" src="https://github.com/user-attachments/assets/1f1706b6-1ab0-4096-be74-3e144f9c4f96" />
 <img width="1349" height="479" alt="image" src="https://github.com/user-attachments/assets/06661023-fed1-43ea-8603-3e68c43393c8" />
 <img width="770" height="452" alt="image" src="https://github.com/user-attachments/assets/d308049f-77aa-43b1-ac46-69888b951cd8" />
+
+## Verificación realizada
+
+### Pruebas automatizadas
+
+```bash
+mvn -f game-service/pom.xml test
+mvn -f login-service/pom.xml test
+mvn -f register-service/pom.xml test
+mvn -f analytics-service/pom.xml test
+cd frontend && npm test
+```
+
+Resultado: **438 pruebas, todas en verde** (310 en `game-service`, 32 en `login-service`, 18 en
+`register-service`, 22 en `analytics-service` y 56 en el frontend). Cubren las reglas del ajedrez, cada caso de uso
+con almacenes en memoria, los plazos de desconexión e inactividad, los eventos, el JSON, el data lake y los casos de
+uso y adaptadores del frontend. Los tests de los servicios Java también se ejecutan al construir sus imágenes.
+
+### Comprobaciones manuales
+
+| Comprobación | Cómo se hizo | Resultado |
+|---|---|---|
+| Ejecutar desde una copia limpia | Clonar el repositorio en una carpeta nueva, con otro nombre de proyecto de Compose, y ejecutar `start.cmd` | Arrancan los 7 contenedores, MySQL crea sus tablas y cuentas desde cero y se puede jugar |
+| Crear una sala, unir dos usuarios y registrar movimientos | Dos cuentas en dos sesiones del navegador; una crea la sala y la otra se une con el código | La partida avanza en las dos sesiones y termina con jaque mate |
+| Consultar el histórico | Lista "Mis partidas" y `GET /api/?id=…` | Aparece la partida con sus movimientos, su resultado y las estadísticas |
+| Movimiento ilegal | Mover un peón tres casillas | `422` y la partida no cambia |
+| Petición inválida | Movimiento mal formado, fuera de turno, en partida ajena, id inexistente y petición sin sesión | `400`, `409`, `403`, `404` y `401` |
+| La identidad no se falsifica | Petición con una cabecera `X-Player-Id` inventada | nginx la sobrescribe con la de la sesión |
+| Persistencia al reiniciar | Parar con `stop.cmd` y volver a arrancar | Las partidas y los usuarios siguen ahí |
+| Sustituir un adaptador por un doble | Tests con almacenes en memoria y modo `?fake` del frontend | Los casos de uso no cambian |
