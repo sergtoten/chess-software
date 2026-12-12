@@ -179,6 +179,128 @@ Los cuatro servicios Java comparten la misma disposición interna, todas siguen 
 
 La carpeta `logs/` se crea al ejecutar el sistema y no está versionada, igual que `target/` y el fichero `.env`.
 
+## Arquitectura hexagonal del backend
+
+Cada servicio Java separa su código en dos capas con una única regla: **las dependencias apuntan hacia dentro**.
+
+- **`application`** contiene el dominio, los casos de uso y los puertos. No conoce ningún framework, ni HTTP, ni
+  bases de datos, ni ficheros.
+- **`infrastructure`** contiene los adaptadores, que implementan los puertos o traducen el mundo exterior (HTTP,
+  MySQL, ficheros, bcrypt, reloj) a lo que entiende la aplicación.
+- **`Main`** (con `Settings` y `Assembly`) es el único sitio donde se crean los adaptadores y se conectan con los
+  casos de uso.
+
+```mermaid
+flowchart LR
+    http["Adaptador de entrada: Javalin"] --> uc
+    subgraph app["application"]
+        uc["Casos de uso"] --> dom["Modelo y reglas del dominio"]
+        uc --> ports["Puertos"]
+    end
+    adapters["Adaptadores de salida: ficheros, JSON, FEN, reloj"] -.->|implementan| ports
+```
+
+### `game-service` en detalle
+
+| Capa | Paquete | Contenido |
+|---|---|---|
+| Modelo | `application.model.board`, `.position`, `.game`, `.event` | `Board`, `Square`, `Piece`, `Position`, `State`, `Move`, `Game`, `GameStatus`, `GameResult`, `Player`, `PlayedMove`, y los eventos `GameCreated`, `PlayerJoined`, `MoveMade` y `GameFinished` |
+| Servicios de dominio | `application.domain.service` | Reglas: `GameRules`, `MoveApplier`, `MoveGenerate`, `PawnMoveGenerate`, `CastlingMoveGenerator`, `EnPassantMoveGenerator`. Plazos: `DisconnectionPolicy`, `InactivityPolicy`, `GameExpiry`. `GamePlayer` |
+| Casos de uso | `application.usecases` | `CreateGameUseCase`, `JoinGameUseCase`, `RetrieveGameUseCase`, `UpdateGameUseCase`, `LegalMovesUseCase`, `ResignGameUseCase`, `ClaimDrawUseCase` |
+| Apoyo a los casos de uso | `application.usecases.input` y `.support` | Lectores y validación de la entrada (`GameIdReader`, `PlayerReader`, `MoveReader`, `RoomCodeReader`) y utilidades (`GameLoader`, `GameSaver`, `Failure`, `UseCaseOutput`) |
+| Puertos | `application.ports` | Interfaces definidas por la aplicación (tabla siguiente) |
+| Adaptadores | `infrastructure.adapters` | Implementaciones de los puertos y adaptador de entrada HTTP |
+| Composición | `Main`, `Settings`, `Assembly` | Lee la configuración y construye el sistema |
+
+El modelo no importa nada de los servicios de dominio, de los puertos ni de la infraestructura; los servicios de
+dominio solo dependen del modelo; y los casos de uso dependen del modelo, de los servicios y de los puertos, pero
+nunca de Javalin.
+
+### Puertos y adaptadores
+
+| Puerto (`application.ports`) | Adaptador (`infrastructure.adapters`) | Para qué |
+|---|---|---|
+| `UseCase.Input` (entrada) | `JavalinContextInput` | Traduce una petición HTTP a los parámetros que entiende el caso de uso |
+| `GameStore` | `FileGameStore` | Guardar y recuperar el texto de una partida por id |
+| `RoomIndex` | `FileRoomIndex` | Asociar un código de sala a una partida |
+| `PresenceTracker` | `FilePresenceTracker` | Anotar la última señal de cada jugador |
+| `GameSerializer`, `GameDeserializer` | `GameJsonSerializer`, `GameJsonDeserializer` | Convertir una `Game` a JSON y viceversa |
+| `PositionSerializer`, `BoardSerializer`, `StateSerializer` y sus deserializadores | `FenPositionSerializer`, `FenBoardSerializer`, `FenStateSerializer` y sus deserializadores | Notación FEN de la posición |
+| `MovesSerializer` | `MovesJsonSerializer` | Lista de movimientos legales en JSON |
+| `GameEventListener` | `LoggingGameEventListener`, `DataLakeGameEventListener` | Reaccionar a los eventos de una partida |
+| `Clock` | `SystemClock` | Hora actual |
+| `ColorPicker` | `RandomColorPicker` | Color del creador de la sala |
+| `CodeGenerator` | `RandomRoomCodeGenerator` | Código de sala |
+
+Los símbolos de la notación FEN y del formato UCI solo existen en los adaptadores. El dominio trabaja con sus
+propios tipos.
+
+### Frontera con HTTP
+
+Cada caso de uso implementa la interfaz `UseCase`: recibe un `Input` (una función que devuelve un parámetro por
+nombre) y devuelve un `Output` (código de estado y cuerpo en bytes). El caso de uso no sabe que existe HTTP.
+`JavalinContextInput` construye el `Input` a partir de la petición y `Main` convierte el `Output` en la respuesta.
+La validación de lo que manda el usuario (identificadores, jugador, movimientos) se hace en los casos de uso y en
+los lectores de entrada, no en el modelo.
+
+### Patrón Observer
+
+`GameEventPublisher` es el sujeto. Cada caso de uso, y `GameLoader` cuando una partida termina por desconexión o
+inactividad, publica un evento después de guardar. Los observadores implementan `GameEventListener`: uno escribe el
+evento en el log y otro lo añade al data lake. 
+
+### Sustituir un adaptador por un doble de prueba
+
+Los tests de los casos de uso no usan ficheros: `InMemoryGameStore`, `InMemoryRoomIndex` e
+`InMemoryPresenceTracker` implementan los puertos en memoria, y el reloj, el color y el código se pasan como
+funciones. Así se prueba cada caso de uso con el servicio real de reglas sin tocar el sistema de ficheros.
+
+### Los demás servicios
+
+`login-service`, `register-service` y `analytics-service` siguen la misma disposición.
+
+| Servicio | Casos de uso | Puertos | Adaptadores de salida |
+|---|---|---|---|
+| `login-service` | `LoginUseCase`, `LogoutUseCase`, `VerifySessionUseCase` | `CredentialStore`, `SessionStore`, `UserDirectory`, `PasswordVerifier`, `TokenGenerator`, `Clock` | `MySqlCredentialStore`, `MySqlSessionStore`, `MySqlUserDirectory`, `BCryptPasswordVerifier`, `SecureRandomTokenGenerator`, `SystemClock` |
+| `register-service` | `RegisterUserUseCase` | `UserStore`, `PasswordHasher`, `Clock` | `MySqlUserStore`, `BCryptPasswordHasher`, `SystemClock` |
+| `analytics-service` | `MartProjector`, `GetHistoryUseCase`, `GetStatsUseCase` | `EventLog`, `AnalyticsStore`, `UserDirectory`, `MartSerializer` | `FileEventLog`, `MySqlAnalyticsStore`, `MySqlUserDirectory`, `MartJsonSerializer` |
+
+## Arquitectura hexagonal ligera del frontend
+
+El frontend aplica la misma idea con menos piezas: la interfaz es el adaptador de entrada, los casos de uso están en
+el centro y la comunicación con el backend queda detrás de puertos.
+
+```mermaid
+flowchart LR
+    ui["ui: pantallas y tablero"] --> uc["application: casos de uso y GameSession"]
+    uc --> ports["ports: GameService, AuthService, HistoryService, SessionStorage"]
+    http["adapters/http: fetch"] -.->|implementa| ports
+    fake["adapters/fake: dobles en memoria"] -.->|implementa| ports
+    storage["adapters/storage: sessionStorage"] -.->|implementa| ports
+```
+
+| Carpeta (`frontend/public/js/`) | Papel | Contenido |
+|---|---|---|
+| `ui/` | Adaptador de entrada: pantallas y eventos del navegador | `App`; `auth/` (`AuthScreen`); `lobby/` (`LobbyScreen`, `MyGamesView`); `game/` (`GameScreen`, `BoardView`, `GamePanel`, `GamePoller`, `MoveInput`, `PromotionDialog`); `shared/` |
+| `application/` | Casos de uso y estado de la sesión | `CreateRoom`, `JoinRoom`, `RefreshGame`, `MakeMove`, `LoadLegalMoves`, `ClaimDraw`, `Resign`; `Login`, `Register`, `RestoreSession`, `Logout`; `LoadMyGames`; `GameSession` |
+| `ports/` | Contratos que necesita la aplicación | `GameService`, `AuthService`, `HistoryService`, `SessionStorage`, `ServiceError` |
+| `adapters/http/` | Comunicación real con el backend | `HttpGameService`, `HttpAuthService`, `HttpHistoryService`, `httpRequest`, `GameJsonMapper` |
+| `adapters/fake/` | Dobles de prueba | `FakeGameService`, `FakeAuthService`, `FakeHistoryService` |
+| `adapters/storage/` | Almacenamiento de la sesión del navegador | `TabStorage` (`sessionStorage`), `MemoryStorage` (doble) |
+| `main.js` | Composición | Elige adaptadores reales o dobles y arranca la aplicación |
+
+### `GameSession` observable
+
+`GameSession` guarda el token, el jugador y la partida actual. Es un sujeto observable: la interfaz se suscribe y se
+repinta solo cuando cambia la partida o la lista de movimientos legales, en lugar de repintarse a mano tras cada
+acción.
+
+### Adaptador sustituible
+
+Basta con añadir `?fake` a la URL para que `main.js` use `FakeAuthService`, `FakeGameService` y
+`FakeHistoryService` en lugar de los adaptadores HTTP: la aplicación funciona sin backend. Los tests (`node --test`)
+usan estos mismos dobles para probar los casos de uso, y el adaptador HTTP se prueba con un `fetch` falso.
+
 ## Arquitectura de sistemas
 
 El sistema se compone de un frontend, un punto de entrada (nginx), cuatro microservicios Java y dos tipos de
