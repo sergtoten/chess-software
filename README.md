@@ -512,3 +512,109 @@ Todos incluyen `eventId` (UUID, evita contar dos veces un evento), `type`, `occu
 Estas tablas no son la fuente de verdad: se derivan del data lake y se pueden borrar y reconstruir leyéndolo de
 nuevo. `processed_events` evita contar dos veces un mismo evento.
 
+## Mecanismo para conectar usuarios
+
+Los jugadores se ponen en contacto mediante un **código de sala** de seis caracteres que se comparte por cualquier
+medio (mensaje, voz, en persona). Es una invitación privada: solo entra quien conoce el código.
+
+1. **Crear la sala.** El jugador A pide crear una partida. El servidor genera un identificador y un código de sala,
+   asigna al creador un color al azar y deja la partida en estado `Waiting`. El código se guarda en un índice que lo
+   asocia al identificador de la partida.
+2. **Compartir el código.** El frontend muestra el código al creador. La comunicación entre jugadores queda fuera
+   del sistema.
+3. **Unirse.** El jugador B introduce el código. El servidor busca la partida, le asigna el color que queda libre y
+   la pasa a `Ongoing`. A partir de ahí los dos pueden mover.
+4. **Verse mutuamente.** Cada cliente consulta la partida cada 1,5 segundos (*polling*). Así el creador se entera de
+   que alguien se ha unido y cada jugador ve los movimientos del rival.
+
+### Casos de error al unirse
+
+| Situación | Respuesta |
+|---|---|
+| El código no tiene el formato correcto | `400` |
+| El código no existe o la partida ya no existe | `404` |
+| La partida ya está completa o terminada | `409` |
+| El jugador intenta unirse a su propia sala | `409` |
+
+## Ideas propias
+
+Además de lo que pide el enunciado, el proyecto incorpora dos mejoras pensadas para facilitar el uso, una a quien
+arranca el sistema y otra a quien juega.
+
+### 1. Lanzador de un solo clic
+
+**Qué es.** `start.cmd` arranca el sistema completo con un doble clic, sin escribir comandos en una terminal.
+Comprueba que Docker responde, crea el `.env` si falta, construye y arranca los contenedores, espera a que la web
+esté lista y abre el navegador. `stop.cmd` lo para conservando las partidas, los usuarios y el historial.
+
+**Por qué mejora el trabajo.** El sistema se compone de siete contenedores, un fichero de contraseñas y varios
+scripts de inicialización de la base de datos. Sin ayuda, quien lo clone por primera vez tiene que conocer los
+comandos de Docker Compose, acordarse de crear el `.env` y adivinar cuándo está todo listo, y cualquier fallo en
+esos pasos parece un fallo del proyecto. El lanzador convierte la ejecución reproducible desde una copia limpia, que
+pide el enunciado, en un único gesto.
+
+**Cómo está hecho.**
+- Dos capas: `start.cmd` es solo el disparador (Windows no ejecuta un `.ps1` con doble clic) y `start.ps1` contiene
+  la lógica, dividida en funciones con nombres que explican cada paso.
+- Se puede ejecutar varias veces: Docker Compose levanta lo que falte y deja como está lo que ya funciona.
+- No borra nunca datos: no usa la opción que elimina los volúmenes.
+- Espera a que la API responda antes de abrir el navegador, para no mostrar un error mientras los servicios aún
+  arrancan.
+- Si algo falla, lo dice con un mensaje claro y la ventana espera a que el usuario pulse una tecla para poder leerlo.
+
+### 2. Pistas de movimientos legales en el tablero
+
+**Qué es.** Al seleccionar una pieza propia, el tablero marca con un punto las casillas a las que puede moverse y
+con un anillo las casillas donde puede capturar. Las pistas incluyen movimientos especiales como el enroque y comer
+al paso, y solo aparecen cuando es el turno del jugador.
+
+**Por qué mejora el trabajo.** Ayuda a quien está aprendiendo a jugar, que ve de un vistazo qué puede hacer cada
+pieza, y también a quien juega de forma casual, que evita intentar jugadas ilegales y recibir un error. Además, el
+jugador sabe antes de mover si una pieza está clavada o si el rey está en jaque.
+
+**Cómo está hecho.**
+- Las reglas no se duplican en el frontend: el backend calcula los movimientos legales con el mismo servicio de
+  reglas que valida los movimientos, y los ofrece en `GET /api/moves`.
+- El frontend solo los dibuja. Un caso de uso pide las pistas una vez por posición, y no las pide si no es el turno
+  del jugador, para no hacer peticiones inútiles.
+- Si el jugador pulsa fuera de las pistas, la selección se quita sin enviar nada al servidor.
+
+## Límites conocidos
+
+**Reglas del ajedrez**
+- No se implementan la triple repetición ni el material insuficiente.
+- La regla de los 50 movimientos no es automática: la reclama el jugador al que le toca mover.
+- No hay reloj de partida. Existe un plazo por jugada (inactividad) y otro por desconexión, ambos de tres minutos
+  y configurables.
+
+**Concurrencia y persistencia**
+- Las partidas se guardan en ficheros sin control de concurrencia: si dos peticiones modifican la misma partida a
+  la vez, gana la última. Por eso `game-service` se ejecuta en una sola instancia, sin balanceador.
+- Guardar la partida y publicar el evento son dos escrituras sin transacción. Si falla la del data lake, el error
+  se registra pero el evento se pierde.
+- Los ficheros de presencia y las sesiones caducadas nunca se borran.
+- El índice de salas no se limpia cuando la sala se llena, y no se comprueba que un código nuevo no exista ya (con
+  más de mil millones de combinaciones, la colisión se considera despreciable).
+
+**Comunicación**
+- Los clientes consultan el estado cada 1,5 segundos (*polling*) en lugar de recibir avisos del servidor.
+- La cuenta atrás del frontend usa la hora del navegador contra la del servidor: si los relojes difieren, el aviso
+  se adelanta o se retrasa.
+
+**Servicios y base de datos**
+- Cada servicio mantiene una única conexión a MySQL. Si MySQL se reinicia, hay que reiniciar los servicios.
+- Si `login-service` está caído, las rutas protegidas devuelven un error `500` en lugar de `401`.
+- `analytics-service` lee el data lake completo en cada actualización, lo que sería lento si crece mucho. Las
+  estadísticas solo cuentan partidas terminadas.
+
+**Seguridad** 
+- Solo se usa HTTP, sin HTTPS, porque todo corre en local.
+- La sesión es un token de 24 horas fijas, sin renovación, y no hay límite de intentos de inicio de sesión.
+- Las contraseñas de `.env.example` son de ejemplo y deben cambiarse en cualquier uso real.
+
+**Funcionalidad e ideas propias**
+- No hay modo espectador, lista de salas ni emparejamiento: los jugadores se conectan solo por código.
+- El lanzador solo existe para Windows; en otros sistemas se usan los comandos del apartado de ejecución.
+- Las pistas de movimientos requieren una petición extra al servidor por cada posición, y no se muestran en el modo
+  de pruebas del frontend (`?fake`), que no conoce las reglas.
+
