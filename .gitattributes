@@ -4,4 +4,5 @@
 
 # Lo que se ejecuta dentro de contenedores Linux, siempre con LF también en la copia local.
 *.sh text eol=lf
+*.cmd text eol=crlf
 Dockerfile text eol=lf
