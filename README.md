@@ -618,3 +618,8 @@ jugador sabe antes de mover si una pieza está clavada o si el rey está en jaqu
 - Las pistas de movimientos requieren una petición extra al servidor por cada posición, y no se muestran en el modo
   de pruebas del frontend (`?fake`), que no conoce las reglas.
 
+## Capturas del proyecto
+<img width="701" height="537" alt="image" src="https://github.com/user-attachments/assets/8649d641-44fc-49ce-a80e-87bd146b96cd" />
+<img width="719" height="628" alt="image" src="https://github.com/user-attachments/assets/1f1706b6-1ab0-4096-be74-3e144f9c4f96" />
+<img width="1349" height="479" alt="image" src="https://github.com/user-attachments/assets/06661023-fed1-43ea-8603-3e68c43393c8" />
+<img width="770" height="452" alt="image" src="https://github.com/user-attachments/assets/d308049f-77aa-43b1-ac46-69888b951cd8" />
