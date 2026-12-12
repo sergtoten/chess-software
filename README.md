@@ -10,26 +10,25 @@ unirse y la partida empieza. El backend valida cada movimiento según las reglas
 (jugadores, movimientos, estado y fechas) para poder consultarla después.
 
 Reglas implementadas: movimiento de todas las piezas, enroque, promoción, comer al paso, jaque, jaque mate, ahogado
-y reclamación de tablas por la regla de los 50 movimientos. Quedan fuera la triple repetición y el material
-insuficiente. Una partida también termina por rendición, por desconexión de un jugador y por inactividad.
+y reclamación de tablas por la regla de los 50 movimientos. Una partida también termina por rendición, por desconexión de un jugador y por inactividad.
 
 El sistema está dividido en piezas independientes con contratos explícitos entre ellas:
 
 - **Frontend**: aplicación web en HTML y JavaScript (módulos ES, sin framework), servida por nginx.
 - **nginx**: además de servir la web, actúa de pasarela. Reparte las peticiones a cada servicio y comprueba la
   sesión del jugador antes de dejarlas pasar a `game-service` y `analytics-service`.
-- **game-service**: microservicio en Java 27 con Javalin que gestiona salas, partidas y reglas, con persistencia
+- **game-service**: microservicio con Javalin que gestiona salas, partidas y reglas, con persistencia
   en ficheros JSON. Publica un evento por cada cambio relevante de una partida.
 - **register-service** y **login-service**: alta de usuarios e inicio de sesión sobre una base de datos MySQL,
   con una cuenta de MySQL por servicio y permisos mínimos. Las contraseñas se guardan con bcrypt.
-- **analytics-service**: idea propia del proyecto. Los eventos de `game-service` se guardan como un registro de
+- **analytics-service**: los eventos de `game-service` se guardan como un registro de
   solo añadir (*data lake*, ficheros JSONL) y este servicio los proyecta a tablas MySQL para ofrecer el historial
   de partidas y las estadísticas de cada jugador.
 
 Tanto el backend como el frontend siguen una arquitectura hexagonal proporcionada a su alcance: dominio y casos de
 uso en el centro, puertos definidos por la aplicación y adaptadores para HTTP, persistencia e interfaz.
-Todo el sistema se levanta con Docker Compose.
-
+Todo el sistema se levanta con Docker Compose. Por último, como idea propia, el proyecto incluye un lanzador (start.cmd) 
+que construye y arranca todo el sistema con un doble clic.
 ## Cómo compilar y ejecutar
 
 **Requisito:** Docker Desktop (o Docker con Compose v2) en marcha. No hace falta instalar Java, Maven ni Node.js:
@@ -37,7 +36,7 @@ los servicios se compilan dentro de Docker.
 
 ### Arranque con el lanzador (Windows)
 
-Doble clic en **`start.cmd`**. El lanzador:
+Doble clic en **`start.cmd`** desde el Explorador de archivos. El lanzador:
 
 1. Comprueba que Docker responde.
 2. Crea el fichero `.env` a partir de `.env.example` si no existe (con contraseñas de ejemplo, válidas para uso local).
@@ -48,7 +47,7 @@ La primera vez tarda unos minutos, porque compila los cuatro servicios Java y pa
 veces usa la caché y arranca en unos segundos. Se puede ejecutar tantas veces como se quiera: levanta lo que falte y
 deja como está lo que ya funciona.
 
-Para parar, doble clic en **`stop.cmd`**. Se eliminan los contenedores, pero las partidas, los usuarios y el
+Para parar, doble clic en **`stop.cmd`** desde el Explorador de archivos. Se eliminan los contenedores, pero las partidas, los usuarios y el
 historial se conservan.
 
 ### Arranque manual (cualquier sistema)
@@ -65,13 +64,13 @@ Después, abrir **http://localhost:8000**. Para parar: `docker compose down`.
 ### Probar una partida entre dos jugadores
 
 1. Abrir http://localhost:8000 y crear una cuenta (usuario de 3 a 30 caracteres entre letras, números, `_`, `.` y
-   `-`; contraseña de 8 a 72 bytes).
+   `-`; contraseña de 8 caracteres mínimo y un máximo de 72 bytes).
 2. Crear una sala: aparece un código de seis caracteres.
 3. En otra pestaña o ventana privada, crear una segunda cuenta e introducir el código para unirse. Cada pestaña
    guarda su propia sesión, así que pueden jugar dos cuentas distintas a la vez.
 4. Mover piezas. En el lobby, "Mis partidas" muestra el historial y las estadísticas, y permite reabrir una partida.
 
-### Servicios y puertos
+## Servicios y puertos
 
 | Servicio | Acceso desde el equipo | Notas |
 |---|---|---|
@@ -80,7 +79,7 @@ Después, abrir **http://localhost:8000**. Para parar: `docker compose down`.
 | Adminer | http://localhost:8081 | Cliente web de MySQL, solo para depurar |
 | `game-service`, `login-service`, `register-service`, `analytics-service` | no publicados | Solo se alcanzan a través de nginx, dentro de la red de Docker |
 
-### Configuración y datos
+## Configuración y datos
 
 - Las contraseñas de MySQL se leen del fichero `.env`, que no se versiona. `.env.example` trae valores de ejemplo
   (`cambiame`): sirven para probar en local, pero hay que cambiarlos en cualquier otro uso. Si ya existe el volumen
@@ -89,7 +88,7 @@ Después, abrir **http://localhost:8000**. Para parar: `docker compose down`.
   `datalake-data` (eventos). Sobreviven a `stop.cmd`, a `docker compose down` y a reiniciar el equipo.
 - Los registros de cada servicio se escriben en la carpeta `logs/` del proyecto.
 
-### Tests
+## Tests
 
 No hay `pom.xml` raíz a propósito: cada módulo es independiente y se compila y prueba por separado (JDK 27 y Maven).
 
@@ -107,7 +106,7 @@ Los tests de los servicios Java también se ejecutan al construir sus imágenes 
 
 ### Versión de JDK
 
-- JDK 27 (solo necesario para compilar o probar fuera de Docker)
+- JDK 27
 
 ### Dependencias
 
@@ -117,3 +116,107 @@ Los tests de los servicios Java también se ejecutan al construir sus imágenes 
 - **Frontend**: ninguna. JavaScript nativo; los tests usan el ejecutor de Node.js (`node --test`), sin paquetes.
 - **Docker**: `maven:3-eclipse-temurin-27` (compilación), `eclipse-temurin:27-jre` (ejecución de los servicios),
   `nginx:stable`, `mysql:8.4` y `adminer`.
+
+## Arquitectura de sistemas
+
+El sistema se compone de un frontend, un punto de entrada (nginx), cuatro microservicios Java y dos tipos de
+almacenamiento: una base de datos MySQL y ficheros en volúmenes de Docker. Todo se ejecuta en contenedores y se
+levanta con Docker Compose.
+
+### Componentes
+
+```mermaid
+flowchart LR
+    U["Navegador<br/>(HTML + JS)"] -->|HTTP| N["nginx :8000<br/>web y pasarela"]
+
+    N -->|"/api/login · /api/logout · /api/session"| LS[login-service]
+    N -->|"/api/register"| RS[register-service]
+    N -->|"/api/ (con sesión)"| GS[game-service]
+    N -->|"/api/history · /api/stats (con sesión)"| AS[analytics-service]
+    N -. "auth_request: GET /session" .-> LS
+
+    LS --> AUTH[("MySQL · auth")]
+    RS --> AUTH
+    GS --> GD[("games-data<br/>JSON")]
+    GS -->|"escribe eventos"| DL[("datalake-data<br/>JSONL")]
+    DL -->|"solo lectura"| AS
+    AS --> AN[("MySQL · analytics")]
+    AS -->|"SELECT id, username"| AUTH
+```
+### Componentes
+
+| Componente | Tecnología | Responsabilidad |
+|---|---|---|
+| **Frontend** | HTML y JavaScript (módulos ES) | Pantallas de acceso, lobby y partida; tablero; llamadas a la API |
+| **nginx** | `nginx:stable` | Sirve la web, reparte las peticiones a cada servicio y comprueba la sesión (pasarela) |
+| **login-service** | Java 27, Javalin | Inicio y cierre de sesión; verifica el token de una sesión |
+| **register-service** | Java 27, Javalin | Alta de usuarios; guarda la contraseña con bcrypt |
+| **game-service** | Java 27, Javalin | Salas, partidas y reglas del ajedrez; publica un evento por cada cambio relevante |
+| **analytics-service** | Java 27, Javalin | Proyecta los eventos a tablas de historial y estadísticas y las sirve |
+| **MySQL** | `mysql:8.4` | Una cuenta por servicio con permisos mínimos; bases `auth` y `analytics` |
+| **Adminer** | `adminer` | Cliente web de MySQL (http://localhost:8081), solo para depurar. No forma parte del funcionamiento del sistema |
+
+La única pieza accesible desde el exterior es nginx (puerto 8000) ya que lo demás es para desarrollo. Los cuatro servicios Java solo se alcanzan a
+través de él, dentro de la red de Docker, por su nombre (por ejemplo `http://game-service:8080`).
+
+### Cómo se identifica el jugador
+
+El jugador nunca envía su identidad: la decide el servidor a partir de la sesión.
+
+1. Tras iniciar sesión, `login-service` devuelve un token aleatorio. El frontend lo envía en cada petición con la
+   cabecera `Authorization: Bearer <token>`.
+2. Antes de reenviar una petición a `game-service` o a `analytics-service`, nginx hace una subpetición interna
+   `GET /session` a `login-service` (módulo `auth_request`). Si el token no es válido o ha caducado, nginx responde
+   `401` y la petición no llega al servicio.
+3. Si es válido, `login-service` devuelve el identificador y el nombre del jugador, y nginx los añade a la petición
+   como cabeceras `X-Player-Id` y `X-Player-Name`. Sobrescriben cualquier cabecera con ese nombre que envíe el
+   cliente, así que no se pueden falsificar.
+
+### Almacenamiento
+
+| Almacén | Tipo | Contenido | Quién escribe | Quién lee |
+|---|---|---|---|---|
+| `auth` | Base de datos MySQL | Usuarios, credenciales y sesiones | `register-service`, `login-service` | `login-service`; `analytics-service` solo `id` y `username` |
+| `games-data` | Ficheros JSON | Estado actual de cada partida e índice de salas | `game-service` | `game-service` |
+| `datalake-data` | Ficheros JSONL | Un evento por línea, de solo añadir | `game-service` | `analytics-service` (solo lectura) |
+| `analytics` | Base de datos MySQL | Historial de partidas y estadísticas | `analytics-service` | `analytics-service` |
+
+`auth` y `analytics` son dos bases de datos distintas dentro de un mismo servidor MySQL (volumen `mysql_data`).
+
+### Contrato de comunicación
+
+Todas las rutas cuelgan de `/api/` en nginx. Salvo que se indique lo contrario, las respuestas son JSON; los
+errores tienen la forma `{"error": "mensaje"}`. Las peticiones `GET` envían los parámetros en la URL y las
+`POST`/`PUT` como formulario.
+
+**Cuentas** (públicas, no exigen sesión):
+
+| Método y ruta | Parámetros | Respuesta correcta | Errores |
+|---|---|---|---|
+| `POST /api/register` | `username`, `password` | `201` con `{"id"}` | `400` datos no válidos · `409` el usuario ya existe |
+| `POST /api/login` | `username`, `password` | `200` con `{"token", "userId"}` | `400` faltan datos · `401` credenciales incorrectas |
+| `POST /api/logout` | cabecera `Authorization` | `200` | `401` sin token |
+| `GET /api/session` | cabecera `Authorization` | `200` con `{"userId", "username"}` | `401` sesión no válida o caducada |
+
+**Partidas** (exigen sesión; sin ella, `401`):
+
+| Método y ruta | Parámetros | Respuesta correcta | Errores |
+|---|---|---|---|
+| `POST /api/` | — | `200` con la partida creada y su código de sala | — |
+| `PUT /api/join` | `roomCode` | `200` con la partida | `400` código mal formado · `404` sala no encontrada · `409` sala completa o ya eres jugador |
+| `GET /api/` | `id` | `200` con la partida | `400` id mal formado · `404` no existe |
+| `PUT /api/` | `id`, `move` (`e2e4`), `promotion` (opcional) | `200` con la partida actualizada | `400` · `403` no eres jugador · `404` · `409` no es tu turno o la partida no está en curso · `422` movimiento ilegal |
+| `GET /api/moves` | `id` | `200` con `{"moves": [...]}` (vacío si no es tu turno) | `400` · `403` · `404` |
+| `PUT /api/resign` | `id` | `200` con la partida terminada | `400` · `403` · `404` · `409` |
+| `PUT /api/draw` | `id` | `200` con la partida terminada en tablas | `400` · `403` · `404` · `409` no es tu turno o no se cumple la regla de los 50 movimientos |
+
+**Historial** (exigen sesión):
+
+| Método y ruta | Respuesta correcta |
+|---|---|
+| `GET /api/history` | `200` con la lista de partidas del jugador |
+| `GET /api/stats` | `200` con las estadísticas del jugador |
+
+El estado de una partida (`Waiting`, `Ongoing`, `Check`, `Checkmate`, `Stalemate`, `Resigned`, `Abandoned`,
+`TimedOut` o `DrawClaimed`) y su resultado forman parte del JSON de la partida. El frontend consulta la partida
+periódicamente (*polling*) para ver los movimientos del rival.
