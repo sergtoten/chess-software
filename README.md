@@ -117,6 +117,190 @@ Los tests de los servicios Java también se ejecutan al construir sus imágenes 
 - **Docker**: `maven:3-eclipse-temurin-27` (compilación), `eclipse-temurin:27-jre` (ejecución de los servicios),
   `nginx:stable`, `mysql:8.4` y `adminer`.
 
+## Estructura de la entrega
+
+```
+chess-software/
+├── start.cmd, start.ps1        Lanzador de Windows (arranca todo y abre el navegador)
+├── stop.cmd, stop.ps1          Para el sistema conservando los datos
+├── docker-compose.yaml         Define todos los contenedores, la red y los volúmenes
+├── .env.example                Variables de ejemplo (el .env real no se versiona)
+├── mysql/init/                 Scripts que crean las bases de datos y las cuentas de MySQL
+│   ├── 01-schema.sql           Tablas users, credentials y sessions
+│   ├── 02-users.sh             Cuentas de register-service y login-service con permisos mínimos
+│   └── 03-analytics.sh         Base analytics y cuenta de analytics-service
+├── frontend/
+│   ├── public/                 Aplicación web que sirve nginx (index.html, css/, js/)
+│   ├── test/                   Tests del frontend
+│   ├── nginx.conf              Configuración de nginx: web y pasarela hacia los servicios
+│   └── package.json            Solo declara los módulos ES y el comando de los tests
+├── game-service/               Salas, partidas y reglas del ajedrez
+├── login-service/              Inicio y cierre de sesión
+├── register-service/           Alta de usuarios
+└── analytics-service/          Historial y estadísticas a partir del data lake
+```
+
+Los cuatro servicios Java comparten la misma disposición interna, todas siguen una arquitectura hexagonal:
+
+```
+<servicio>/
+├── pom.xml
+├── Dockerfile
+└── src/
+    ├── main/java/software/ulpgc/chess/
+    │   ├── Main.java           Arranque: crea las piezas, las conecta y publica las rutas
+    │   ├── application/        Dominio y casos de uso (sin frameworks)
+    │   └── infrastructure/     Adaptadores: HTTP, MySQL, ficheros, bcrypt, reloj...
+    ├── main/resources/         Configuración de logging (logback.xml)
+    └── test/java/tests/        Tests, agrupados por capa
+```
+
+### Módulos y clases principales
+
+| Módulo | Responsabilidad | Clases principales |
+|---|---|---|
+| `game-service` | Salas, partidas, reglas y eventos | **Modelo**: `Game`, `Position`, `Board`, `Move`. **Reglas**: `GameRules`, `MoveApplier`, `MoveGenerate`, `CastlingMoveGenerator`, `EnPassantMoveGenerator`. **Casos de uso**: `CreateGameUseCase`, `JoinGameUseCase`, `RetrieveGameUseCase`, `UpdateGameUseCase`, `LegalMovesUseCase`, `ResignGameUseCase`, `ClaimDrawUseCase`. **Plazos**: `DisconnectionPolicy`, `InactivityPolicy`, `GameExpiry`. **Persistencia**: `FileGameStore`, `FileRoomIndex`. **Eventos**: `GameEventPublisher`, `DataLakeGameEventListener` |
+| `login-service` | Sesiones | `LoginUseCase`, `LogoutUseCase`, `VerifySessionUseCase`, `Session`; adaptadores `MySqlCredentialStore`, `MySqlSessionStore`, `BCryptPasswordVerifier`, `SecureRandomTokenGenerator` |
+| `register-service` | Alta de usuarios | `RegisterUserUseCase`, `User`; adaptadores `MySqlUserStore`, `BCryptPasswordHasher` |
+| `analytics-service` | Historial y estadísticas | `MartProjector`, `GetHistoryUseCase`, `GetStatsUseCase`, `MartProjection`; adaptadores `FileEventLog`, `MySqlAnalyticsStore` |
+| `frontend` | Interfaz web | `GameSession`, `GameService` (puerto), `HttpGameService`, `BoardView`; casos de uso en `application/` |
+
+### Dónde está cada cosa
+
+- **Reglas del ajedrez**: `game-service/.../application/domain/service/`
+- **Modelo del dominio**: `game-service/.../application/model/`
+- **Casos de uso**: `<servicio>/.../application/usecases/`
+- **Puertos**: `<servicio>/.../application/ports/`
+- **Adaptadores** (HTTP, bases de datos, ficheros...): `<servicio>/.../infrastructure/adapters/`
+- **Tests de los servicios**: `<servicio>/src/test/java/tests/`, en subcarpetas por capa (`modelTest`,
+  `serviceTest`, `usecaseTest`...)
+- **Código del frontend**: `frontend/public/js/`, dividido en `ports/`, `application/`, `adapters/` y `ui/`
+- **Tests del frontend**: `frontend/test/`
+
+La carpeta `logs/` se crea al ejecutar el sistema y no está versionada, igual que `target/` y el fichero `.env`.
+
+## Arquitectura hexagonal del backend
+
+Cada servicio Java separa su código en dos capas con una única regla: **las dependencias apuntan hacia dentro**.
+
+- **`application`** contiene el dominio, los casos de uso y los puertos. No conoce ningún framework, ni HTTP, ni
+  bases de datos, ni ficheros.
+- **`infrastructure`** contiene los adaptadores, que implementan los puertos o traducen el mundo exterior (HTTP,
+  MySQL, ficheros, bcrypt, reloj) a lo que entiende la aplicación.
+- **`Main`** (con `Settings` y `Assembly`) es el único sitio donde se crean los adaptadores y se conectan con los
+  casos de uso.
+
+```mermaid
+flowchart LR
+    http["Adaptador de entrada: Javalin"] --> uc
+    subgraph app["application"]
+        uc["Casos de uso"] --> dom["Modelo y reglas del dominio"]
+        uc --> ports["Puertos"]
+    end
+    adapters["Adaptadores de salida: ficheros, JSON, FEN, reloj"] -.->|implementan| ports
+```
+
+### `game-service` en detalle
+
+| Capa | Paquete | Contenido |
+|---|---|---|
+| Modelo | `application.model.board`, `.position`, `.game`, `.event` | `Board`, `Square`, `Piece`, `Position`, `State`, `Move`, `Game`, `GameStatus`, `GameResult`, `Player`, `PlayedMove`, y los eventos `GameCreated`, `PlayerJoined`, `MoveMade` y `GameFinished` |
+| Servicios de dominio | `application.domain.service` | Reglas: `GameRules`, `MoveApplier`, `MoveGenerate`, `PawnMoveGenerate`, `CastlingMoveGenerator`, `EnPassantMoveGenerator`. Plazos: `DisconnectionPolicy`, `InactivityPolicy`, `GameExpiry`. `GamePlayer` |
+| Casos de uso | `application.usecases` | `CreateGameUseCase`, `JoinGameUseCase`, `RetrieveGameUseCase`, `UpdateGameUseCase`, `LegalMovesUseCase`, `ResignGameUseCase`, `ClaimDrawUseCase` |
+| Apoyo a los casos de uso | `application.usecases.input` y `.support` | Lectores y validación de la entrada (`GameIdReader`, `PlayerReader`, `MoveReader`, `RoomCodeReader`) y utilidades (`GameLoader`, `GameSaver`, `Failure`, `UseCaseOutput`) |
+| Puertos | `application.ports` | Interfaces definidas por la aplicación (tabla siguiente) |
+| Adaptadores | `infrastructure.adapters` | Implementaciones de los puertos y adaptador de entrada HTTP |
+| Composición | `Main`, `Settings`, `Assembly` | Lee la configuración y construye el sistema |
+
+El modelo no importa nada de los servicios de dominio, de los puertos ni de la infraestructura; los servicios de
+dominio solo dependen del modelo; y los casos de uso dependen del modelo, de los servicios y de los puertos, pero
+nunca de Javalin.
+
+### Puertos y adaptadores
+
+| Puerto (`application.ports`) | Adaptador (`infrastructure.adapters`) | Para qué |
+|---|---|---|
+| `UseCase.Input` (entrada) | `JavalinContextInput` | Traduce una petición HTTP a los parámetros que entiende el caso de uso |
+| `GameStore` | `FileGameStore` | Guardar y recuperar el texto de una partida por id |
+| `RoomIndex` | `FileRoomIndex` | Asociar un código de sala a una partida |
+| `PresenceTracker` | `FilePresenceTracker` | Anotar la última señal de cada jugador |
+| `GameSerializer`, `GameDeserializer` | `GameJsonSerializer`, `GameJsonDeserializer` | Convertir una `Game` a JSON y viceversa |
+| `PositionSerializer`, `BoardSerializer`, `StateSerializer` y sus deserializadores | `FenPositionSerializer`, `FenBoardSerializer`, `FenStateSerializer` y sus deserializadores | Notación FEN de la posición |
+| `MovesSerializer` | `MovesJsonSerializer` | Lista de movimientos legales en JSON |
+| `GameEventListener` | `LoggingGameEventListener`, `DataLakeGameEventListener` | Reaccionar a los eventos de una partida |
+| `Clock` | `SystemClock` | Hora actual |
+| `ColorPicker` | `RandomColorPicker` | Color del creador de la sala |
+| `CodeGenerator` | `RandomRoomCodeGenerator` | Código de sala |
+
+Los símbolos de la notación FEN y del formato UCI solo existen en los adaptadores. El dominio trabaja con sus
+propios tipos.
+
+### Frontera con HTTP
+
+Cada caso de uso implementa la interfaz `UseCase`: recibe un `Input` (una función que devuelve un parámetro por
+nombre) y devuelve un `Output` (código de estado y cuerpo en bytes). El caso de uso no sabe que existe HTTP.
+`JavalinContextInput` construye el `Input` a partir de la petición y `Main` convierte el `Output` en la respuesta.
+La validación de lo que manda el usuario (identificadores, jugador, movimientos) se hace en los casos de uso y en
+los lectores de entrada, no en el modelo.
+
+### Patrón Observer
+
+`GameEventPublisher` es el sujeto. Cada caso de uso, y `GameLoader` cuando una partida termina por desconexión o
+inactividad, publica un evento después de guardar. Los observadores implementan `GameEventListener`: uno escribe el
+evento en el log y otro lo añade al data lake. 
+
+### Sustituir un adaptador por un doble de prueba
+
+Los tests de los casos de uso no usan ficheros: `InMemoryGameStore`, `InMemoryRoomIndex` e
+`InMemoryPresenceTracker` implementan los puertos en memoria, y el reloj, el color y el código se pasan como
+funciones. Así se prueba cada caso de uso con el servicio real de reglas sin tocar el sistema de ficheros.
+
+### Los demás servicios
+
+`login-service`, `register-service` y `analytics-service` siguen la misma disposición.
+
+| Servicio | Casos de uso | Puertos | Adaptadores de salida |
+|---|---|---|---|
+| `login-service` | `LoginUseCase`, `LogoutUseCase`, `VerifySessionUseCase` | `CredentialStore`, `SessionStore`, `UserDirectory`, `PasswordVerifier`, `TokenGenerator`, `Clock` | `MySqlCredentialStore`, `MySqlSessionStore`, `MySqlUserDirectory`, `BCryptPasswordVerifier`, `SecureRandomTokenGenerator`, `SystemClock` |
+| `register-service` | `RegisterUserUseCase` | `UserStore`, `PasswordHasher`, `Clock` | `MySqlUserStore`, `BCryptPasswordHasher`, `SystemClock` |
+| `analytics-service` | `MartProjector`, `GetHistoryUseCase`, `GetStatsUseCase` | `EventLog`, `AnalyticsStore`, `UserDirectory`, `MartSerializer` | `FileEventLog`, `MySqlAnalyticsStore`, `MySqlUserDirectory`, `MartJsonSerializer` |
+
+## Arquitectura hexagonal ligera del frontend
+
+El frontend aplica la misma idea con menos piezas: la interfaz es el adaptador de entrada, los casos de uso están en
+el centro y la comunicación con el backend queda detrás de puertos.
+
+```mermaid
+flowchart LR
+    ui["ui: pantallas y tablero"] --> uc["application: casos de uso y GameSession"]
+    uc --> ports["ports: GameService, AuthService, HistoryService, SessionStorage"]
+    http["adapters/http: fetch"] -.->|implementa| ports
+    fake["adapters/fake: dobles en memoria"] -.->|implementa| ports
+    storage["adapters/storage: sessionStorage"] -.->|implementa| ports
+```
+
+| Carpeta (`frontend/public/js/`) | Papel | Contenido |
+|---|---|---|
+| `ui/` | Adaptador de entrada: pantallas y eventos del navegador | `App`; `auth/` (`AuthScreen`); `lobby/` (`LobbyScreen`, `MyGamesView`); `game/` (`GameScreen`, `BoardView`, `GamePanel`, `GamePoller`, `MoveInput`, `PromotionDialog`); `shared/` |
+| `application/` | Casos de uso y estado de la sesión | `CreateRoom`, `JoinRoom`, `RefreshGame`, `MakeMove`, `LoadLegalMoves`, `ClaimDraw`, `Resign`; `Login`, `Register`, `RestoreSession`, `Logout`; `LoadMyGames`; `GameSession` |
+| `ports/` | Contratos que necesita la aplicación | `GameService`, `AuthService`, `HistoryService`, `SessionStorage`, `ServiceError` |
+| `adapters/http/` | Comunicación real con el backend | `HttpGameService`, `HttpAuthService`, `HttpHistoryService`, `httpRequest`, `GameJsonMapper` |
+| `adapters/fake/` | Dobles de prueba | `FakeGameService`, `FakeAuthService`, `FakeHistoryService` |
+| `adapters/storage/` | Almacenamiento de la sesión del navegador | `TabStorage` (`sessionStorage`), `MemoryStorage` (doble) |
+| `main.js` | Composición | Elige adaptadores reales o dobles y arranca la aplicación |
+
+### `GameSession` observable
+
+`GameSession` guarda el token, el jugador y la partida actual. Es un sujeto observable: la interfaz se suscribe y se
+repinta solo cuando cambia la partida o la lista de movimientos legales, en lugar de repintarse a mano tras cada
+acción.
+
+### Adaptador sustituible
+
+Basta con añadir `?fake` a la URL para que `main.js` use `FakeAuthService`, `FakeGameService` y
+`FakeHistoryService` en lugar de los adaptadores HTTP: la aplicación funciona sin backend. Los tests (`node --test`)
+usan estos mismos dobles para probar los casos de uso, y el adaptador HTTP se prueba con un `fetch` falso.
+
 ## Arquitectura de sistemas
 
 El sistema se compone de un frontend, un punto de entrada (nginx), cuatro microservicios Java y dos tipos de
@@ -178,7 +362,7 @@ El jugador nunca envía su identidad: la decide el servidor a partir de la sesi�
 |---|---|---|---|---|
 | `auth` | Base de datos MySQL | Usuarios, credenciales y sesiones | `register-service`, `login-service` | `login-service`; `analytics-service` solo `id` y `username` |
 | `games-data` | Ficheros JSON | Estado actual de cada partida e índice de salas | `game-service` | `game-service` |
-| `datalake-data` | Ficheros JSONL | Un evento por línea, de solo añadir | `game-service` | `analytics-service` (solo lectura) |
+| `datalake-data` | Ficheros JSONL | Un evento por línea, de solo añadir | `game-service` | `analytics-service` |
 | `analytics` | Base de datos MySQL | Historial de partidas y estadísticas | `analytics-service` | `analytics-service` |
 
 `auth` y `analytics` son dos bases de datos distintas dentro de un mismo servidor MySQL (volumen `mysql_data`).
@@ -220,3 +404,222 @@ errores tienen la forma `{"error": "mensaje"}`. Las peticiones `GET` envían los
 El estado de una partida (`Waiting`, `Ongoing`, `Check`, `Checkmate`, `Stalemate`, `Resigned`, `Abandoned`,
 `TimedOut` o `DrawClaimed`) y su resultado forman parte del JSON de la partida. El frontend consulta la partida
 periódicamente (*polling*) para ver los movimientos del rival.
+
+## Modelo de datos
+
+Los datos del sistema viven en cuatro almacenes, cada uno con el formato que le conviene a lo que guarda. No hay
+una entidad separada para las salas ni para los movimientos: una sala es una partida con un código, y un movimiento
+es un elemento de la lista de movimientos de la partida.
+
+| Concepto | Dónde se guarda | Formato |
+|---|---|---|
+| Usuario, credenciales y sesión | MySQL, base `auth` | Tablas `users`, `credentials` y `sessions` |
+| Partida (jugadores, posición, movimientos, estado) | Volumen `games-data` | Un fichero JSON por partida |
+| Sala | Volumen `games-data` | Un fichero de texto por código, con el id de la partida |
+| Movimiento | Dentro de la partida | Lista de texto en notación UCI (`e2e4`) |
+| Historial y estadísticas | MySQL, base `analytics` | Tablas `games_history` y `player_stats` |
+| Eventos de las partidas | Volumen `datalake-data` | Ficheros JSONL, un evento por línea |
+
+### Usuarios y sesiones (MySQL, base `auth`)
+
+```mermaid
+erDiagram
+    users ||--|| credentials : tiene
+    users ||--o{ sessions : abre
+    users {
+        char36 id PK
+        varchar30 username UK
+        timestamp created_at
+    }
+    credentials {
+        char36 user_id PK, FK
+        varchar255 password_hash
+    }
+    sessions {
+        char64 token PK
+        char36 user_id FK
+        timestamp expires_at
+    }
+```
+
+- Los identificadores son UUID. `username` es único.
+- Los datos públicos (`users`) y el secreto (`credentials`) están en tablas separadas, como `passwd` y `shadow`.
+  Cada servicio de MySQL accede solo a lo que necesita.
+- `password_hash` guarda un hash bcrypt, nunca la contraseña.
+- `token` son 32 bytes aleatorios en hexadecimal. `expires_at` es la hora del inicio de sesión más 24 horas.
+- Las dos claves foráneas tienen `ON DELETE CASCADE`: al borrar un usuario desaparecen sus credenciales y sesiones.
+
+### Partidas (ficheros JSON en `games-data`)
+
+Cada partida es un fichero `<id>.json`. Ejemplo tras `e2e4 e7e5`:
+
+```json
+{
+  "id": "6f1c0a52-…",
+  "roomCode": "K7M2QX",
+  "white": { "id": "a3b9…", "name": "ana" },
+  "black": { "id": "c41d…", "name": "luis" },
+  "position": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2",
+  "moves": ["e2e4", "e7e5"],
+  "status": "Ongoing",
+  "createdAt": "2026-12-12T18:30:00Z",
+  "lastActivity": "2026-12-12T18:31:10Z"
+}
+```
+
+| Campo | Significado |
+|---|---|
+| `id` | Identificador de la partida (UUID) |
+| `roomCode` | Código de la sala (6 caracteres) |
+| `white`, `black` | Jugador (`id` y `name`). Ausente mientras nadie ocupa ese lado |
+| `position` | Posición completa en notación FEN: piezas, turno, enroque, casilla al paso y contadores |
+| `moves` | Historial en notación UCI. Una promoción lleva la pieza al final (`e7e8q`) |
+| `status` | `Waiting`, `Ongoing`, `Check`, `Checkmate`, `Stalemate`, `Resigned`, `Abandoned`, `TimedOut` o `DrawClaimed` |
+| `result` | `WhiteWins`, `BlackWins` o `Draw`. Ausente mientras la partida no ha terminado |
+| `createdAt`, `lastActivity` | Fechas en ISO-8601. `lastActivity` sirve para detectar la inactividad |
+
+Los símbolos FEN y UCI solo existen en los adaptadores de entrada y salida. El modelo de dominio trabaja con
+tipos propios (`Board`, `Square`, `Piece`...).
+
+### Salas
+
+El índice de salas es un fichero `rooms/<CÓDIGO>.txt` dentro del volumen `games-data`, cuyo único contenido es el
+identificador de la partida. El código tiene seis caracteres del alfabeto `A-H J-N P-Z 2-9`, sin las letras `I` y
+`O` ni los dígitos `0` y `1`, para evitar confusiones al dictarlo.
+
+### Eventos (data lake, ficheros JSONL)
+
+`game-service` añade una línea al fichero `AAAA-MM-DD.jsonl` del día (en UTC) por cada hecho relevante. Hay cuatro
+tipos de evento y cada uno rellena solo los campos que le corresponden; los demás se omiten.
+
+| Evento | Campos propios |
+|---|---|
+| `GameCreated` | `playerId` (creador), `color`, `roomCode` |
+| `PlayerJoined` | `playerId`, `color` |
+| `MoveMade` | `playerId`, `color`, `move`, `status` |
+| `GameFinished` | `reason`, `result` |
+
+Todos incluyen `eventId` (UUID, evita contar dos veces un evento), `type`, `occurredAt` y `gameId`.
+
+### Historial y estadísticas (MySQL, base `analytics`)
+
+| Tabla | Una fila por | Columnas principales |
+|---|---|---|
+| `games_history` | Partida | `game_id`, `white_id`, `black_id`, `status`, `moves_count`, `result`, `reason`, `created_at`, `finished_at` |
+| `player_stats` | Jugador | `player_id`, `played`, `wins`, `losses`, `draws` |
+| `processed_events` | Evento ya aplicado | `event_id` |
+
+Estas tablas no son la fuente de verdad: se derivan del data lake y se pueden borrar y reconstruir leyéndolo de
+nuevo. `processed_events` evita contar dos veces un mismo evento.
+
+## Mecanismo para conectar usuarios
+
+Los jugadores se ponen en contacto mediante un **código de sala** de seis caracteres que se comparte por cualquier
+medio (mensaje, voz, en persona). Es una invitación privada: solo entra quien conoce el código.
+
+1. **Crear la sala.** El jugador A pide crear una partida. El servidor genera un identificador y un código de sala,
+   asigna al creador un color al azar y deja la partida en estado `Waiting`. El código se guarda en un índice que lo
+   asocia al identificador de la partida.
+2. **Compartir el código.** El frontend muestra el código al creador. La comunicación entre jugadores queda fuera
+   del sistema.
+3. **Unirse.** El jugador B introduce el código. El servidor busca la partida, le asigna el color que queda libre y
+   la pasa a `Ongoing`. A partir de ahí los dos pueden mover.
+4. **Verse mutuamente.** Cada cliente consulta la partida cada 1,5 segundos (*polling*). Así el creador se entera de
+   que alguien se ha unido y cada jugador ve los movimientos del rival.
+
+### Casos de error al unirse
+
+| Situación | Respuesta |
+|---|---|
+| El código no tiene el formato correcto | `400` |
+| El código no existe o la partida ya no existe | `404` |
+| La partida ya está completa o terminada | `409` |
+| El jugador intenta unirse a su propia sala | `409` |
+
+## Ideas propias
+
+Además de lo que pide el enunciado, el proyecto incorpora dos mejoras pensadas para facilitar el uso, una a quien
+arranca el sistema y otra a quien juega.
+
+### 1. Lanzador de un solo clic
+
+**Qué es.** `start.cmd` arranca el sistema completo con un doble clic, sin escribir comandos en una terminal.
+Comprueba que Docker responde, crea el `.env` si falta, construye y arranca los contenedores, espera a que la web
+esté lista y abre el navegador. `stop.cmd` lo para conservando las partidas, los usuarios y el historial.
+
+**Por qué mejora el trabajo.** El sistema se compone de siete contenedores, un fichero de contraseñas y varios
+scripts de inicialización de la base de datos. Sin ayuda, quien lo clone por primera vez tiene que conocer los
+comandos de Docker Compose, acordarse de crear el `.env` y adivinar cuándo está todo listo, y cualquier fallo en
+esos pasos parece un fallo del proyecto. El lanzador convierte la ejecución reproducible desde una copia limpia, que
+pide el enunciado, en un único gesto.
+
+**Cómo está hecho.**
+- Dos capas: `start.cmd` es solo el disparador (Windows no ejecuta un `.ps1` con doble clic) y `start.ps1` contiene
+  la lógica, dividida en funciones con nombres que explican cada paso.
+- Se puede ejecutar varias veces: Docker Compose levanta lo que falte y deja como está lo que ya funciona.
+- No borra nunca datos: no usa la opción que elimina los volúmenes.
+- Espera a que la API responda antes de abrir el navegador, para no mostrar un error mientras los servicios aún
+  arrancan.
+- Si algo falla, lo dice con un mensaje claro y la ventana espera a que el usuario pulse una tecla para poder leerlo.
+
+### 2. Pistas de movimientos legales en el tablero
+
+**Qué es.** Al seleccionar una pieza propia, el tablero marca con un punto las casillas a las que puede moverse y
+con un anillo las casillas donde puede capturar. Las pistas incluyen movimientos especiales como el enroque y comer
+al paso, y solo aparecen cuando es el turno del jugador.
+
+**Por qué mejora el trabajo.** Ayuda a quien está aprendiendo a jugar, que ve de un vistazo qué puede hacer cada
+pieza, y también a quien juega de forma casual, que evita intentar jugadas ilegales y recibir un error. Además, el
+jugador sabe antes de mover si una pieza está clavada o si el rey está en jaque.
+
+**Cómo está hecho.**
+- Las reglas no se duplican en el frontend: el backend calcula los movimientos legales con el mismo servicio de
+  reglas que valida los movimientos, y los ofrece en `GET /api/moves`.
+- El frontend solo los dibuja. Un caso de uso pide las pistas una vez por posición, y no las pide si no es el turno
+  del jugador, para no hacer peticiones inútiles.
+- Si el jugador pulsa fuera de las pistas, la selección se quita sin enviar nada al servidor.
+
+## Límites conocidos
+
+**Reglas del ajedrez**
+- No se implementan la triple repetición ni el material insuficiente.
+- La regla de los 50 movimientos no es automática: la reclama el jugador al que le toca mover.
+- No hay reloj de partida. Existe un plazo por jugada (inactividad) y otro por desconexión, ambos de tres minutos
+  y configurables.
+
+**Concurrencia y persistencia**
+- Las partidas se guardan en ficheros sin control de concurrencia: si dos peticiones modifican la misma partida a
+  la vez, gana la última. Por eso `game-service` se ejecuta en una sola instancia, sin balanceador.
+- Guardar la partida y publicar el evento son dos escrituras sin transacción. Si falla la del data lake, el error
+  se registra pero el evento se pierde.
+- Los ficheros de presencia y las sesiones caducadas nunca se borran.
+- El índice de salas no se limpia cuando la sala se llena, y no se comprueba que un código nuevo no exista ya (con
+  más de mil millones de combinaciones, la colisión se considera despreciable).
+
+**Comunicación**
+- Los clientes consultan el estado cada 1,5 segundos (*polling*) en lugar de recibir avisos del servidor.
+- La cuenta atrás del frontend usa la hora del navegador contra la del servidor: si los relojes difieren, el aviso
+  se adelanta o se retrasa.
+
+**Servicios y base de datos**
+- Cada servicio mantiene una única conexión a MySQL. Si MySQL se reinicia, hay que reiniciar los servicios.
+- Si `login-service` está caído, las rutas protegidas devuelven un error `500` en lugar de `401`.
+- `analytics-service` lee el data lake completo en cada actualización, lo que sería lento si crece mucho. Las
+  estadísticas solo cuentan partidas terminadas.
+
+**Seguridad** 
+- Solo se usa HTTP, sin HTTPS, porque todo corre en local.
+- La sesión es un token de 24 horas fijas, sin renovación, y no hay límite de intentos de inicio de sesión.
+- Las contraseñas de `.env.example` son de ejemplo y deben cambiarse en cualquier uso real.
+
+**Funcionalidad e ideas propias**
+- No hay modo espectador, lista de salas ni emparejamiento: los jugadores se conectan solo por código.
+- El lanzador solo existe para Windows; en otros sistemas se usan los comandos del apartado de ejecución.
+- Las pistas de movimientos requieren una petición extra al servidor por cada posición, y no se muestran en el modo
+  de pruebas del frontend (`?fake`), que no conoce las reglas.
+
+## Capturas del proyecto
+<img width="701" height="537" alt="image" src="https://github.com/user-attachments/assets/8649d641-44fc-49ce-a80e-87bd146b96cd" />
+<img width="719" height="628" alt="image" src="https://github.com/user-attachments/assets/1f1706b6-1ab0-4096-be74-3e144f9c4f96" />
+<img width="1349" height="479" alt="image" src="https://github.com/user-attachments/assets/06661023-fed1-43ea-8603-3e68c43393c8" />
+<img width="770" height="452" alt="image" src="https://github.com/user-attachments/assets/d308049f-77aa-43b1-ac46-69888b951cd8" />
