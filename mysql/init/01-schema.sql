@@ -1,10 +1,3 @@
-CREATE TABLE sessions (
-    token      CHAR(64)  PRIMARY KEY,
-    user_id    CHAR(36)  NOT NULL,
-    expires_at TIMESTAMP NOT NULL,
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-);
-
 CREATE TABLE users (
     id         CHAR(36)    PRIMARY KEY,
     username   VARCHAR(30) NOT NULL UNIQUE,
@@ -15,4 +8,11 @@ CREATE TABLE credentials (
     user_id       CHAR(36)     PRIMARY KEY,
     password_hash VARCHAR(255) NOT NULL,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE sessions (
+                          token      CHAR(64)  PRIMARY KEY,
+                          user_id    CHAR(36)  NOT NULL,
+                          expires_at TIMESTAMP NOT NULL,
+                          FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
