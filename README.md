@@ -117,6 +117,68 @@ Los tests de los servicios Java también se ejecutan al construir sus imágenes 
 - **Docker**: `maven:3-eclipse-temurin-27` (compilación), `eclipse-temurin:27-jre` (ejecución de los servicios),
   `nginx:stable`, `mysql:8.4` y `adminer`.
 
+## Estructura de la entrega
+
+```
+chess-software/
+├── start.cmd, start.ps1        Lanzador de Windows (arranca todo y abre el navegador)
+├── stop.cmd, stop.ps1          Para el sistema conservando los datos
+├── docker-compose.yaml         Define todos los contenedores, la red y los volúmenes
+├── .env.example                Variables de ejemplo (el .env real no se versiona)
+├── mysql/init/                 Scripts que crean las bases de datos y las cuentas de MySQL
+│   ├── 01-schema.sql           Tablas users, credentials y sessions
+│   ├── 02-users.sh             Cuentas de register-service y login-service con permisos mínimos
+│   └── 03-analytics.sh         Base analytics y cuenta de analytics-service
+├── frontend/
+│   ├── public/                 Aplicación web que sirve nginx (index.html, css/, js/)
+│   ├── test/                   Tests del frontend
+│   ├── nginx.conf              Configuración de nginx: web y pasarela hacia los servicios
+│   └── package.json            Solo declara los módulos ES y el comando de los tests
+├── game-service/               Salas, partidas y reglas del ajedrez
+├── login-service/              Inicio y cierre de sesión
+├── register-service/           Alta de usuarios
+└── analytics-service/          Historial y estadísticas a partir del data lake
+```
+
+Los cuatro servicios Java comparten la misma disposición interna, todas siguen una arquitectura hexagonal:
+
+```
+<servicio>/
+├── pom.xml
+├── Dockerfile
+└── src/
+    ├── main/java/software/ulpgc/chess/
+    │   ├── Main.java           Arranque: crea las piezas, las conecta y publica las rutas
+    │   ├── application/        Dominio y casos de uso (sin frameworks)
+    │   └── infrastructure/     Adaptadores: HTTP, MySQL, ficheros, bcrypt, reloj...
+    ├── main/resources/         Configuración de logging (logback.xml)
+    └── test/java/tests/        Tests, agrupados por capa
+```
+
+### Módulos y clases principales
+
+| Módulo | Responsabilidad | Clases principales |
+|---|---|---|
+| `game-service` | Salas, partidas, reglas y eventos | **Modelo**: `Game`, `Position`, `Board`, `Move`. **Reglas**: `GameRules`, `MoveApplier`, `MoveGenerate`, `CastlingMoveGenerator`, `EnPassantMoveGenerator`. **Casos de uso**: `CreateGameUseCase`, `JoinGameUseCase`, `RetrieveGameUseCase`, `UpdateGameUseCase`, `LegalMovesUseCase`, `ResignGameUseCase`, `ClaimDrawUseCase`. **Plazos**: `DisconnectionPolicy`, `InactivityPolicy`, `GameExpiry`. **Persistencia**: `FileGameStore`, `FileRoomIndex`. **Eventos**: `GameEventPublisher`, `DataLakeGameEventListener` |
+| `login-service` | Sesiones | `LoginUseCase`, `LogoutUseCase`, `VerifySessionUseCase`, `Session`; adaptadores `MySqlCredentialStore`, `MySqlSessionStore`, `BCryptPasswordVerifier`, `SecureRandomTokenGenerator` |
+| `register-service` | Alta de usuarios | `RegisterUserUseCase`, `User`; adaptadores `MySqlUserStore`, `BCryptPasswordHasher` |
+| `analytics-service` | Historial y estadísticas | `MartProjector`, `GetHistoryUseCase`, `GetStatsUseCase`, `MartProjection`; adaptadores `FileEventLog`, `MySqlAnalyticsStore` |
+| `frontend` | Interfaz web | `GameSession`, `GameService` (puerto), `HttpGameService`, `BoardView`; casos de uso en `application/` |
+
+### Dónde está cada cosa
+
+- **Reglas del ajedrez**: `game-service/.../application/domain/service/`
+- **Modelo del dominio**: `game-service/.../application/model/`
+- **Casos de uso**: `<servicio>/.../application/usecases/`
+- **Puertos**: `<servicio>/.../application/ports/`
+- **Adaptadores** (HTTP, bases de datos, ficheros...): `<servicio>/.../infrastructure/adapters/`
+- **Tests de los servicios**: `<servicio>/src/test/java/tests/`, en subcarpetas por capa (`modelTest`,
+  `serviceTest`, `usecaseTest`...)
+- **Código del frontend**: `frontend/public/js/`, dividido en `ports/`, `application/`, `adapters/` y `ui/`
+- **Tests del frontend**: `frontend/test/`
+
+La carpeta `logs/` se crea al ejecutar el sistema y no está versionada, igual que `target/` y el fichero `.env`.
+
 ## Arquitectura de sistemas
 
 El sistema se compone de un frontend, un punto de entrada (nginx), cuatro microservicios Java y dos tipos de
@@ -178,7 +240,7 @@ El jugador nunca envía su identidad: la decide el servidor a partir de la sesi�
 |---|---|---|---|---|
 | `auth` | Base de datos MySQL | Usuarios, credenciales y sesiones | `register-service`, `login-service` | `login-service`; `analytics-service` solo `id` y `username` |
 | `games-data` | Ficheros JSON | Estado actual de cada partida e índice de salas | `game-service` | `game-service` |
-| `datalake-data` | Ficheros JSONL | Un evento por línea, de solo añadir | `game-service` | `analytics-service` (solo lectura) |
+| `datalake-data` | Ficheros JSONL | Un evento por línea, de solo añadir | `game-service` | `analytics-service` |
 | `analytics` | Base de datos MySQL | Historial de partidas y estadísticas | `analytics-service` | `analytics-service` |
 
 `auth` y `analytics` son dos bases de datos distintas dentro de un mismo servidor MySQL (volumen `mysql_data`).
@@ -220,3 +282,111 @@ errores tienen la forma `{"error": "mensaje"}`. Las peticiones `GET` envían los
 El estado de una partida (`Waiting`, `Ongoing`, `Check`, `Checkmate`, `Stalemate`, `Resigned`, `Abandoned`,
 `TimedOut` o `DrawClaimed`) y su resultado forman parte del JSON de la partida. El frontend consulta la partida
 periódicamente (*polling*) para ver los movimientos del rival.
+
+## Modelo de datos
+
+Los datos del sistema viven en cuatro almacenes, cada uno con el formato que le conviene a lo que guarda. No hay
+una entidad separada para las salas ni para los movimientos: una sala es una partida con un código, y un movimiento
+es un elemento de la lista de movimientos de la partida.
+
+| Concepto | Dónde se guarda | Formato |
+|---|---|---|
+| Usuario, credenciales y sesión | MySQL, base `auth` | Tablas `users`, `credentials` y `sessions` |
+| Partida (jugadores, posición, movimientos, estado) | Volumen `games-data` | Un fichero JSON por partida |
+| Sala | Volumen `games-data` | Un fichero de texto por código, con el id de la partida |
+| Movimiento | Dentro de la partida | Lista de texto en notación UCI (`e2e4`) |
+| Historial y estadísticas | MySQL, base `analytics` | Tablas `games_history` y `player_stats` |
+| Eventos de las partidas | Volumen `datalake-data` | Ficheros JSONL, un evento por línea |
+
+### Usuarios y sesiones (MySQL, base `auth`)
+
+```mermaid
+erDiagram
+    users ||--|| credentials : tiene
+    users ||--o{ sessions : abre
+    users {
+        char36 id PK
+        varchar30 username UK
+        timestamp created_at
+    }
+    credentials {
+        char36 user_id PK, FK
+        varchar255 password_hash
+    }
+    sessions {
+        char64 token PK
+        char36 user_id FK
+        timestamp expires_at
+    }
+```
+
+- Los identificadores son UUID. `username` es único.
+- Los datos públicos (`users`) y el secreto (`credentials`) están en tablas separadas, como `passwd` y `shadow`.
+  Cada servicio de MySQL accede solo a lo que necesita.
+- `password_hash` guarda un hash bcrypt, nunca la contraseña.
+- `token` son 32 bytes aleatorios en hexadecimal. `expires_at` es la hora del inicio de sesión más 24 horas.
+- Las dos claves foráneas tienen `ON DELETE CASCADE`: al borrar un usuario desaparecen sus credenciales y sesiones.
+
+### Partidas (ficheros JSON en `games-data`)
+
+Cada partida es un fichero `<id>.json`. Ejemplo tras `e2e4 e7e5`:
+
+```json
+{
+  "id": "6f1c0a52-…",
+  "roomCode": "K7M2QX",
+  "white": { "id": "a3b9…", "name": "ana" },
+  "black": { "id": "c41d…", "name": "luis" },
+  "position": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2",
+  "moves": ["e2e4", "e7e5"],
+  "status": "Ongoing",
+  "createdAt": "2026-12-12T18:30:00Z",
+  "lastActivity": "2026-12-12T18:31:10Z"
+}
+```
+
+| Campo | Significado |
+|---|---|
+| `id` | Identificador de la partida (UUID) |
+| `roomCode` | Código de la sala (6 caracteres) |
+| `white`, `black` | Jugador (`id` y `name`). Ausente mientras nadie ocupa ese lado |
+| `position` | Posición completa en notación FEN: piezas, turno, enroque, casilla al paso y contadores |
+| `moves` | Historial en notación UCI. Una promoción lleva la pieza al final (`e7e8q`) |
+| `status` | `Waiting`, `Ongoing`, `Check`, `Checkmate`, `Stalemate`, `Resigned`, `Abandoned`, `TimedOut` o `DrawClaimed` |
+| `result` | `WhiteWins`, `BlackWins` o `Draw`. Ausente mientras la partida no ha terminado |
+| `createdAt`, `lastActivity` | Fechas en ISO-8601. `lastActivity` sirve para detectar la inactividad |
+
+Los símbolos FEN y UCI solo existen en los adaptadores de entrada y salida. El modelo de dominio trabaja con
+tipos propios (`Board`, `Square`, `Piece`...).
+
+### Salas
+
+El índice de salas es un fichero `rooms/<CÓDIGO>.txt` dentro del volumen `games-data`, cuyo único contenido es el
+identificador de la partida. El código tiene seis caracteres del alfabeto `A-H J-N P-Z 2-9`, sin las letras `I` y
+`O` ni los dígitos `0` y `1`, para evitar confusiones al dictarlo.
+
+### Eventos (data lake, ficheros JSONL)
+
+`game-service` añade una línea al fichero `AAAA-MM-DD.jsonl` del día (en UTC) por cada hecho relevante. Hay cuatro
+tipos de evento y cada uno rellena solo los campos que le corresponden; los demás se omiten.
+
+| Evento | Campos propios |
+|---|---|
+| `GameCreated` | `playerId` (creador), `color`, `roomCode` |
+| `PlayerJoined` | `playerId`, `color` |
+| `MoveMade` | `playerId`, `color`, `move`, `status` |
+| `GameFinished` | `reason`, `result` |
+
+Todos incluyen `eventId` (UUID, evita contar dos veces un evento), `type`, `occurredAt` y `gameId`.
+
+### Historial y estadísticas (MySQL, base `analytics`)
+
+| Tabla | Una fila por | Columnas principales |
+|---|---|---|
+| `games_history` | Partida | `game_id`, `white_id`, `black_id`, `status`, `moves_count`, `result`, `reason`, `created_at`, `finished_at` |
+| `player_stats` | Jugador | `player_id`, `played`, `wins`, `losses`, `draws` |
+| `processed_events` | Evento ya aplicado | `event_id` |
+
+Estas tablas no son la fuente de verdad: se derivan del data lake y se pueden borrar y reconstruir leyéndolo de
+nuevo. `processed_events` evita contar dos veces un mismo evento.
+
