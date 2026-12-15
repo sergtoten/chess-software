@@ -2,7 +2,7 @@ package tests.serviceTest;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import software.ulpgc.chess.application.domain.service.InactivityPolicy;
+import software.ulpgc.chess.application.domain.rules.InactivityPolicy;
 import software.ulpgc.chess.application.model.board.Color;
 import software.ulpgc.chess.application.model.board.Square;
 import software.ulpgc.chess.application.model.game.Game;

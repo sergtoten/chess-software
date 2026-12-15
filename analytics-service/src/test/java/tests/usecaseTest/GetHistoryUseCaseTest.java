@@ -5,7 +5,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 import software.ulpgc.chess.application.UseCase;
-import software.ulpgc.chess.application.domain.service.MartProjection;
+import software.ulpgc.chess.application.domain.rules.MartProjection;
 import software.ulpgc.chess.application.model.Color;
 import software.ulpgc.chess.application.usecases.GetHistoryUseCase;
 import software.ulpgc.chess.application.usecases.MartProjector;

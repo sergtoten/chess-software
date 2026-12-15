@@ -1,4 +1,4 @@
-package software.ulpgc.chess.application.domain.service;
+package software.ulpgc.chess.application.domain.rules;
 
 import software.ulpgc.chess.application.model.Color;
 import software.ulpgc.chess.application.model.GameRecord;

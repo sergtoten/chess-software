@@ -1,13 +1,13 @@
 package software.ulpgc.chess;
 
-import software.ulpgc.chess.application.domain.service.CastlingMoveGenerator;
-import software.ulpgc.chess.application.domain.service.DisconnectionPolicy;
-import software.ulpgc.chess.application.domain.service.EnPassantMoveGenerator;
-import software.ulpgc.chess.application.domain.service.GameExpiry;
-import software.ulpgc.chess.application.domain.service.GameRules;
-import software.ulpgc.chess.application.domain.service.InactivityPolicy;
-import software.ulpgc.chess.application.domain.service.MoveGenerate;
-import software.ulpgc.chess.application.domain.service.PawnMoveGenerate;
+import software.ulpgc.chess.application.domain.rules.CastlingMoveGenerator;
+import software.ulpgc.chess.application.domain.rules.DisconnectionPolicy;
+import software.ulpgc.chess.application.domain.rules.EnPassantMoveGenerator;
+import software.ulpgc.chess.application.domain.rules.GameExpiry;
+import software.ulpgc.chess.application.domain.rules.GameRules;
+import software.ulpgc.chess.application.domain.rules.InactivityPolicy;
+import software.ulpgc.chess.application.domain.rules.MoveGenerate;
+import software.ulpgc.chess.application.domain.rules.PawnMoveGenerate;
 import software.ulpgc.chess.application.events.GameEventPublisher;
 import software.ulpgc.chess.application.ports.deserializer.GameDeserializer;
 import software.ulpgc.chess.application.ports.serializer.GameSerializer;

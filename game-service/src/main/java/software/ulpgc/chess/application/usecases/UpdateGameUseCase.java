@@ -1,7 +1,7 @@
 package software.ulpgc.chess.application.usecases;
 
 import software.ulpgc.chess.application.UseCase;
-import software.ulpgc.chess.application.domain.service.GamePlayer;
+import software.ulpgc.chess.application.domain.rules.GamePlayer;
 import software.ulpgc.chess.application.events.GameEventPublisher;
 import software.ulpgc.chess.application.model.board.Color;
 import software.ulpgc.chess.application.model.board.Piece;

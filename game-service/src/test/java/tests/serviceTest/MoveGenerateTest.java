@@ -7,8 +7,8 @@ import software.ulpgc.chess.application.model.board.Board;
 import software.ulpgc.chess.application.model.board.Color;
 import software.ulpgc.chess.application.model.position.Move;
 import software.ulpgc.chess.application.model.board.Square;
-import software.ulpgc.chess.application.domain.service.MoveGenerate;
-import software.ulpgc.chess.application.domain.service.PawnMoveGenerate;
+import software.ulpgc.chess.application.domain.rules.MoveGenerate;
+import software.ulpgc.chess.application.domain.rules.PawnMoveGenerate;
 import software.ulpgc.chess.infrastructure.adapters.deserializer.FenBoardDeserializer;
 
 import java.util.List;

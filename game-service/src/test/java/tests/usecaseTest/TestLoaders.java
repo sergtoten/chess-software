@@ -1,9 +1,9 @@
 package tests.usecaseTest;
 
 import software.ulpgc.chess.application.events.GameEventPublisher;
-import software.ulpgc.chess.application.domain.service.DisconnectionPolicy;
-import software.ulpgc.chess.application.domain.service.GameExpiry;
-import software.ulpgc.chess.application.domain.service.InactivityPolicy;
+import software.ulpgc.chess.application.domain.rules.DisconnectionPolicy;
+import software.ulpgc.chess.application.domain.rules.GameExpiry;
+import software.ulpgc.chess.application.domain.rules.InactivityPolicy;
 import software.ulpgc.chess.application.ports.Clock;
 import software.ulpgc.chess.application.ports.persistence.GameStore;
 import software.ulpgc.chess.application.usecases.support.GameLoader;

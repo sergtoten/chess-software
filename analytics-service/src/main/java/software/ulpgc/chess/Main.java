@@ -3,7 +3,7 @@ package software.ulpgc.chess;
 import io.javalin.Javalin;
 import io.javalin.http.Context;
 import software.ulpgc.chess.application.UseCase;
-import software.ulpgc.chess.application.domain.service.MartProjection;
+import software.ulpgc.chess.application.domain.rules.MartProjection;
 import software.ulpgc.chess.application.ports.AnalyticsStore;
 import software.ulpgc.chess.application.ports.MartSerializer;
 import software.ulpgc.chess.application.ports.UserDirectory;

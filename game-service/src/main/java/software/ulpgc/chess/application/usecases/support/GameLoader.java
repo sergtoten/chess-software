@@ -1,6 +1,6 @@
 package software.ulpgc.chess.application.usecases.support;
 
-import software.ulpgc.chess.application.domain.service.GameExpiry;
+import software.ulpgc.chess.application.domain.rules.GameExpiry;
 import software.ulpgc.chess.application.events.GameEventPublisher;
 import software.ulpgc.chess.application.model.board.Color;
 import software.ulpgc.chess.application.model.event.GameFinished;

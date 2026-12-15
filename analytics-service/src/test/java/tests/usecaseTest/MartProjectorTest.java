@@ -1,7 +1,7 @@
 package tests.usecaseTest;
 
 import org.junit.jupiter.api.Test;
-import software.ulpgc.chess.application.domain.service.MartProjection;
+import software.ulpgc.chess.application.domain.rules.MartProjection;
 import software.ulpgc.chess.application.model.GameRecord;
 import software.ulpgc.chess.application.model.GameResult;
 import software.ulpgc.chess.application.model.PlayerStats;

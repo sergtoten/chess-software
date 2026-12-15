@@ -1,6 +1,6 @@
 package software.ulpgc.chess.application.usecases;
 
-import software.ulpgc.chess.application.domain.service.MartProjection;
+import software.ulpgc.chess.application.domain.rules.MartProjection;
 import software.ulpgc.chess.application.model.GameRecord;
 import software.ulpgc.chess.application.model.PlayerStats;
 import software.ulpgc.chess.application.model.event.GameFinished;
