@@ -15,7 +15,7 @@ export class GameScreen {
         this.input = new MoveInput(app.session, new MakeMove(games, app.session),
             action => this.#run(action), () => this.#render());
         this.board = new BoardView($("board"), square => this.input.click(square));
-        this.panel = new GamePanel(app.session);
+        this.panel = new GamePanel(app.session, ply => this.session.goToPly(ply));
         this.poller = new GamePoller(new RefreshGame(games, app.session), app, () => this.panel.renderCountdown());
         app.session.subscribe(change => this.#onSessionChange(change));
     }
@@ -26,6 +26,12 @@ export class GameScreen {
         $("draw").addEventListener("click", () =>
             this.#confirmThen("¿Declarar tablas por la regla de los 50 movimientos?", () => this.claimDraw.execute()));
         $("leave").addEventListener("click", () => this.#leave());
+        $("nav-first").addEventListener("click", () => this.session.goToPly(0));
+        $("nav-prev").addEventListener("click", () => this.session.stepView(-1));
+        $("nav-next").addEventListener("click", () => this.session.stepView(1));
+        $("nav-last").addEventListener("click", () => this.session.goToPly(Infinity));
+        $("back-to-live").addEventListener("click", () => this.session.goToPly(Infinity));
+        document.addEventListener("keydown", event => this.#onKey(event));
     }
 
     enter() {
@@ -37,6 +43,20 @@ export class GameScreen {
 
     stopPolling() {
         this.poller.stop();
+    }
+
+    #onKey(event) {
+        const inGame = this.session.game && !$("game").hidden && !$("promotion").open;
+        if (!inGame || event.altKey || event.ctrlKey || event.metaKey) return;
+        const actions = {
+            ArrowLeft: () => this.session.stepView(-1),
+            ArrowRight: () => this.session.stepView(1),
+            ArrowUp: () => this.session.goToPly(0),
+            ArrowDown: () => this.session.goToPly(Infinity),
+        };
+        if (!actions[event.key]) return;
+        event.preventDefault();
+        actions[event.key]();
     }
 
     #onSessionChange(change) {
@@ -74,9 +94,10 @@ export class GameScreen {
     }
 
     #render() {
-        const { selected } = this.input;
+        const selected = this.session.isViewingPast() ? null : this.input.selected;
         const targets = selected ? this.session.targetsFrom(selected) : [];
-        this.board.render(this.session.game, this.session.myColor(), selected, targets);
+        this.board.render(this.session.viewedPieces(), this.session.viewedLastMove(),
+            this.session.myColor(), selected, targets);
         this.panel.render();
     }
 }

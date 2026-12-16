@@ -10,11 +10,10 @@ export class BoardView {
         });
     }
 
-    render(game, orientation, selected, targets = []) {
+    render(pieces, lastMove, orientation, selected, targets = []) {
         const files = orientation === "black" ? "hgfedcba" : "abcdefgh";
         const ranks = orientation === "black" ? "12345678" : "87654321";
-        const last = game.moves.at(-1);
-        const highlighted = last ? [last.slice(0, 2), last.slice(2, 4)] : [];
+        const highlighted = lastMove ? [lastMove.slice(0, 2), lastMove.slice(2, 4)] : [];
 
         this.element.replaceChildren();
         for (const rank of ranks) {
@@ -26,7 +25,7 @@ export class BoardView {
                 if (highlighted.includes(name)) cell.classList.add("last-move");
                 if (name === selected) cell.classList.add("selected");
 
-                const piece = game.pieces[name];
+                const piece = pieces[name];
                 if (targets.includes(name)) cell.classList.add(piece ? "capture" : "hint");
                 if (piece) {
                     const glyph = document.createElement("span");

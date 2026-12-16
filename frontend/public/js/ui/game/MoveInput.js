@@ -14,7 +14,7 @@ export class MoveInput {
     }
 
     async click(square) {
-        if (!this.session.isMyTurn()) return;
+        if (!this.session.isMyTurn() || this.session.isViewingPast()) return;
         const mine = this.session.game.pieces[square]?.color === this.session.myColor();
         if (!this.selected || mine) return this.#select(mine ? square : null);
         const from = this.selected;

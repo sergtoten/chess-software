@@ -1,3 +1,5 @@
+import { replay } from "./replay.js";
+
 const MOVE_TIMEOUT_SECONDS = 180;
 const COUNTDOWN_FROM_SECONDS = 60;
 const HALF_MOVES_FOR_DRAW = 100;
@@ -7,6 +9,8 @@ export class GameSession {
     #game = null;
     #legalMoves = [];
     #listeners = new Set();
+    #viewPly = null;
+    #steps = { key: null, value: null };
     #storage;
 
     constructor(storage) {
@@ -43,8 +47,47 @@ export class GameSession {
     set game(game) {
         this.#storage.saveGameId(game?.id ?? null);
         if (JSON.stringify(game) === JSON.stringify(this.#game)) return;
+        const sameGame = game?.id === this.#game?.id;
         this.#game = game;
+        if (!sameGame) this.#viewPly = null;
         this.#notify("game");
+    }
+
+    get steps() {
+        const key = this.#game?.moves.join(" ") ?? null;
+        if (this.#steps.key !== key || this.#steps.value === null) {
+            this.#steps = { key, value: replay(this.#game?.moves ?? []) };
+        }
+        return this.#steps.value;
+    }
+
+    get viewedPly() {
+        return this.#viewPly ?? (this.#game?.moves.length ?? 0);
+    }
+
+    isViewingPast() {
+        return this.#viewPly !== null;
+    }
+
+    goToPly(ply) {
+        const last = this.#game.moves.length;
+        const target = Math.min(Math.max(ply, 0), last);
+        const next = target === last ? null : target;
+        if (next === this.#viewPly) return;
+        this.#viewPly = next;
+        this.#notify("view");
+    }
+
+    stepView(delta) {
+        this.goToPly(this.viewedPly + delta);
+    }
+
+    viewedPieces() {
+        return this.isViewingPast() ? this.steps[this.viewedPly].pieces : this.#game.pieces;
+    }
+
+    viewedLastMove() {
+        return this.isViewingPast() ? this.steps[this.viewedPly].move : (this.#game.moves.at(-1) ?? null);
     }
 
     get legalMoves() {

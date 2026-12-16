@@ -25,13 +25,24 @@ export class MyGamesView {
 
     #item(entry) {
         const button = document.createElement("button");
-        if (entry.outcome) button.classList.add(entry.outcome);
-        button.textContent = describe(entry);
+        button.classList.add("game-item", entry.outcome ?? "Open");
+        button.append(
+            span("badge", OUTCOME_NAMES[entry.outcome] ?? "En juego"),
+            span("game-main", "vs " + (entry.opponent ?? "—")),
+            span("game-meta", describe(entry)),
+            span("game-go", "Ver ▸"));
         button.addEventListener("click", () => this.app.openGame(entry.gameId));
         const item = document.createElement("li");
         item.append(button);
         return item;
     }
+}
+
+function span(className, text) {
+    const element = document.createElement("span");
+    element.className = className;
+    element.textContent = text;
+    return element;
 }
 
 function statsText({ stats, games }) {
@@ -43,11 +54,9 @@ function statsText({ stats, games }) {
 
 function describe(entry) {
     return [
-        "vs " + (entry.opponent ?? "—"),
         COLOR_NAMES[entry.color],
         STATUS_NAMES[entry.status] ?? entry.status,
-        OUTCOME_NAMES[entry.outcome],
         entry.moves + " mov.",
-        new Date(entry.createdAt).toLocaleString(),
+        new Date(entry.createdAt).toLocaleDateString(),
     ].filter(Boolean).join(" · ");
 }

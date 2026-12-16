@@ -2,21 +2,25 @@ import { $ } from "../shared/dom.js";
 import { COLOR_NAMES } from "../shared/texts.js";
 
 export class GamePanel {
-    constructor(session) {
+    constructor(session, onGoToPly) {
         this.session = session;
+        $("moves").addEventListener("click", event => {
+            const cell = event.target.closest("[data-ply]");
+            if (cell) onGoToPly(Number(cell.dataset.ply));
+        });
     }
 
     render() {
         const { game } = this.session;
         const me = this.session.myColor();
         $("room-code").textContent = game.roomCode;
-        $("white-name").textContent = game.white?.name ?? "—";
-        $("black-name").textContent = game.black?.name ?? "—";
         $("my-color").textContent = me ? "Juegas con " + COLOR_NAMES[me] : "Espectador";
         $("status").textContent = this.#statusText();
         $("resign").disabled = !this.session.isInProgress() || !me;
         $("draw").hidden = !this.session.canClaimDraw();
-        this.#renderMoves(game.moves);
+        this.#renderPlayers(me);
+        this.#renderMoves();
+        this.#renderNavigation();
         this.renderCountdown();
     }
 
@@ -53,13 +57,66 @@ export class GamePanel {
         return "Ganan " + COLOR_NAMES[winner] + "." + you;
     }
 
-    #renderMoves(moves) {
+    #renderPlayers(me) {
+        const { game } = this.session;
+        const bottom = me ?? "white";
+        const top = bottom === "white" ? "black" : "white";
+        for (const [slot, color] of [["top", top], ["bottom", bottom]]) {
+            const bar = $("player-" + slot);
+            bar.dataset.color = color;
+            bar.classList.toggle("active", this.session.isInProgress() && game.turn === color);
+            $("player-" + slot + "-name").textContent = game[color]?.name ?? "Esperando rival…";
+            $("player-" + slot + "-tag").textContent = me === color ? "tú" : "";
+        }
+    }
+
+    #renderMoves() {
+        const { game, steps, viewedPly } = this.session;
         const list = $("moves");
         list.replaceChildren();
-        for (let i = 0; i < moves.length; i += 2) {
-            const item = document.createElement("li");
-            item.textContent = moves[i] + (moves[i + 1] ? "  " + moves[i + 1] : "");
-            list.append(item);
+        $("moves-empty").hidden = game.moves.length > 0;
+        for (let ply = 1; ply <= game.moves.length; ply += 2) {
+            const row = document.createElement("div");
+            row.className = "move-row";
+            const number = document.createElement("span");
+            number.className = "move-no";
+            number.textContent = (ply + 1) / 2;
+            row.append(number, this.#moveCell(ply, steps, viewedPly), this.#moveCell(ply + 1, steps, viewedPly));
+            list.append(row);
         }
+        const current = list.querySelector(".current");
+        if (current) list.scrollTop = current.offsetTop - list.clientHeight / 2;
+    }
+
+    #moveCell(ply, steps, viewedPly) {
+        const cell = document.createElement("button");
+        cell.className = "move";
+        if (ply > this.session.game.moves.length) {
+            cell.disabled = true;
+            return cell;
+        }
+        cell.dataset.ply = ply;
+        cell.textContent = steps[ply].label + this.#suffix(ply);
+        cell.classList.toggle("current", ply === viewedPly);
+        return cell;
+    }
+
+    #suffix(ply) {
+        const { game } = this.session;
+        if (ply !== game.moves.length) return "";
+        if (game.status === "Checkmate") return "#";
+        return game.status === "Check" ? "+" : "";
+    }
+
+    #renderNavigation() {
+        const { game, viewedPly } = this.session;
+        const last = game.moves.length;
+        $("nav-first").disabled = viewedPly === 0;
+        $("nav-prev").disabled = viewedPly === 0;
+        $("nav-next").disabled = viewedPly === last;
+        $("nav-last").disabled = viewedPly === last;
+        const banner = $("replay-banner");
+        banner.hidden = !this.session.isViewingPast();
+        $("replay-text").textContent = `Revisando la jugada ${viewedPly} de ${last}`;
     }
 }

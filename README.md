@@ -282,7 +282,7 @@ flowchart LR
 | Carpeta (`frontend/public/js/`) | Papel | Contenido |
 |---|---|---|
 | `ui/` | Adaptador de entrada: pantallas y eventos del navegador | `App`; `auth/` (`AuthScreen`); `lobby/` (`LobbyScreen`, `MyGamesView`); `game/` (`GameScreen`, `BoardView`, `GamePanel`, `GamePoller`, `MoveInput`, `PromotionDialog`); `shared/` |
-| `application/` | Casos de uso y estado de la sesión | `CreateRoom`, `JoinRoom`, `RefreshGame`, `MakeMove`, `LoadLegalMoves`, `ClaimDraw`, `Resign`; `Login`, `Register`, `RestoreSession`, `Logout`; `LoadMyGames`; `GameSession` |
+| `application/` | Casos de uso y estado de la sesión | `CreateRoom`, `JoinRoom`, `RefreshGame`, `MakeMove`, `LoadLegalMoves`, `ClaimDraw`, `Resign`; `Login`, `Register`, `RestoreSession`, `Logout`; `LoadMyGames`; `GameSession`; `replay` (reconstruye las posiciones de una partida) |
 | `ports/` | Contratos que necesita la aplicación | `GameService`, `AuthService`, `HistoryService`, `SessionStorage`, `ServiceError` |
 | `adapters/http/` | Comunicación real con el backend | `HttpGameService`, `HttpAuthService`, `HttpHistoryService`, `httpRequest`, `GameJsonMapper` |
 | `adapters/fake/` | Dobles de prueba | `FakeGameService`, `FakeAuthService`, `FakeHistoryService` |
@@ -292,8 +292,8 @@ flowchart LR
 ### `GameSession` observable
 
 `GameSession` guarda el token, el jugador y la partida actual. Es un sujeto observable: la interfaz se suscribe y se
-repinta solo cuando cambia la partida o la lista de movimientos legales, en lugar de repintarse a mano tras cada
-acción.
+repinta solo cuando cambia la partida, la lista de movimientos legales o la jugada que se está revisando, en lugar de
+repintarse a mano tras cada acción.
 
 ### Adaptador sustituible
 
@@ -538,8 +538,8 @@ medio (mensaje, voz, en persona). Es una invitación privada: solo entra quien c
 
 ## Ideas propias
 
-Además de lo que pide el enunciado, el proyecto incorpora dos mejoras pensadas para facilitar el uso, una a quien
-arranca el sistema y otra a quien juega.
+Además de lo que pide el enunciado, el proyecto incorpora tres mejoras pensadas para facilitar el uso: una a quien
+arranca el sistema y dos a quien juega.
 
 ### 1. Lanzador de un solo clic
 
@@ -578,6 +578,32 @@ jugador sabe antes de mover si una pieza está clavada o si el rey está en jaqu
 - El frontend solo los dibuja. Un caso de uso pide las pistas una vez por posición, y no las pide si no es el turno
   del jugador, para no hacer peticiones inútiles.
 - Si el jugador pulsa fuera de las pistas, la selección se quita sin enviar nada al servidor.
+
+### 3. Revisión de jugadas, como en un sitio de ajedrez
+
+**Qué es.** Junto al tablero hay una lista de movimientos en filas numeradas (`1. e4 e5`, `2. Nf3 Nc6`…). Pulsando
+cualquier jugada, o con los botones ⏮ ◀ ▶ ⏭ y las flechas del teclado, el tablero muestra la posición en ese momento,
+con la última jugada resaltada. Mientras se revisa aparece el aviso "Revisando la jugada N de M" con un botón para
+volver al final. Funciona en una partida en curso, en una terminada y en cualquiera de la lista "Mis partidas": al
+pulsarla se abre la misma pantalla y se puede repasar la partida jugada a jugada, no solo ver su resultado.
+
+**Por qué mejora el trabajo.** El enunciado pide consultar el histórico de una partida, y un listado de movimientos
+en texto cumple, pero no deja ver qué pasó. Poder retroceder sirve para entender cómo se llegó a un jaque mate,
+para analizar una partida perdida o para comprobar un movimiento del rival sin perder el hilo mientras se juega.
+Además, convierte el historial en algo útil de verdad, porque cada partida guardada se puede reproducir.
+
+**Cómo está hecho.**
+- No hace falta pedir nada nuevo al backend: ya guarda las jugadas en formato `e2e4` (`e7e8q` con promoción). El
+  módulo `application/replay.js` las recorre desde la posición inicial y construye todas las posiciones, incluidos el
+  enroque (mueve la torre), comer al paso (retira el peón capturado) y la promoción. Solo mueve piezas: la legalidad
+  de cada jugada ya la comprobó el backend al guardarla.
+- `GameSession` recuerda qué jugada se está mirando y avisa a la interfaz con un tipo de cambio nuevo, `"view"`. Si
+  no se ha navegado, se dibuja la posición real de la partida, sin pasar por la reconstrucción.
+- Si el rival mueve mientras se revisa una jugada antigua, la vista no salta: se queda donde estaba. Al cambiar de
+  partida vuelve a la posición actual, y los clics sobre el tablero se ignoran mientras se mira el pasado.
+- Las etiquetas (`Nf3`, `exd5`, `O-O`, `=Q`) se calculan en el mismo módulo; el `+` o `#` solo se añade a la última
+  jugada, que es la única cuyo estado se conoce.
+- Límite: la notación no desambigua dos piezas iguales que podrían ir a la misma casilla (`Nd2` en lugar de `Nbd2`).
 
 ## Límites conocidos
 
@@ -636,8 +662,8 @@ mvn -f analytics-service/pom.xml test
 cd frontend && npm test
 ```
 
-Resultado: **438 pruebas, todas en verde** (310 en `game-service`, 32 en `login-service`, 18 en
-`register-service`, 22 en `analytics-service` y 56 en el frontend). Cubren las reglas del ajedrez, cada caso de uso
+Resultado: **452 pruebas, todas en verde** (310 en `game-service`, 32 en `login-service`, 18 en
+`register-service`, 22 en `analytics-service` y 70 en el frontend). Cubren las reglas del ajedrez, cada caso de uso
 con almacenes en memoria, los plazos de desconexión e inactividad, los eventos, el JSON, el data lake y los casos de
 uso y adaptadores del frontend. Los tests de los servicios Java también se ejecutan al construir sus imágenes.
 
@@ -648,6 +674,7 @@ uso y adaptadores del frontend. Los tests de los servicios Java también se ejec
 | Ejecutar desde una copia limpia | Clonar el repositorio en una carpeta nueva, con otro nombre de proyecto de Compose, y ejecutar `start.cmd` | Arrancan los 7 contenedores, MySQL crea sus tablas y cuentas desde cero y se puede jugar |
 | Crear una sala, unir dos usuarios y registrar movimientos | Dos cuentas en dos sesiones del navegador; una crea la sala y la otra se une con el código | La partida avanza en las dos sesiones y termina con jaque mate |
 | Consultar el histórico | Lista "Mis partidas" y `GET /api/?id=…` | Aparece la partida con sus movimientos, su resultado y las estadísticas |
+| Revisar una partida | Con una partida de varias jugadas, pulsar una jugada de la lista y usar las flechas del teclado | El tablero muestra esa posición, aparece el aviso de revisión y "Volver al final" devuelve a la actual |
 | Movimiento ilegal | Mover un peón tres casillas | `422` y la partida no cambia |
 | Petición inválida | Movimiento mal formado, fuera de turno, en partida ajena, id inexistente y petición sin sesión | `400`, `409`, `403`, `404` y `401` |
 | La identidad no se falsifica | Petición con una cabecera `X-Player-Id` inventada | nginx la sobrescribe con la de la sesión |

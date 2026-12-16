@@ -9,9 +9,10 @@
 </head>
 <body>
 <main>
-    <h1>Ajedrez</h1>
+    <header class="brand"><span class="logo">♞</span><h1>Ajedrez</h1></header>
 
     <section id="auth" class="card" hidden>
+        <h2 class="card-title">Bienvenido</h2>
         <form id="auth-form">
             <label>Usuario
                 <input id="username" maxlength="30" autocomplete="username">
@@ -25,32 +26,66 @@
         </form>
     </section>
 
-    <section id="lobby" class="card" hidden>
-        <p>Hola, <strong id="player-name"></strong></p>
-        <button id="create">Crear sala</button>
-        <div class="join">
-            <input id="code" maxlength="6" placeholder="Código de sala" autocomplete="off">
-            <button id="join">Unirse</button>
+    <section id="lobby" hidden>
+        <div class="lobby-head">
+            <p>Hola, <strong id="player-name"></strong></p>
+            <button id="logout" class="ghost">Cerrar sesión</button>
         </div>
-        <button id="logout" class="secondary">Cerrar sesión</button>
-        <h2>Mis partidas</h2>
-        <p id="stats" class="muted"></p>
-        <ul id="history" class="history"></ul>
+        <div class="lobby-grid">
+            <div class="card play-card">
+                <h2 class="card-title">Jugar</h2>
+                <button id="create">Crear sala</button>
+                <div class="divider"><span>o</span></div>
+                <div class="join">
+                    <input id="code" maxlength="6" placeholder="CÓDIGO" autocomplete="off">
+                    <button id="join">Unirse</button>
+                </div>
+            </div>
+            <div class="card">
+                <h2 class="card-title">Mis partidas</h2>
+                <p id="stats" class="muted stats"></p>
+                <ul id="history" class="history"></ul>
+            </div>
+        </div>
     </section>
 
     <section id="game" hidden>
-        <div id="board" class="board"></div>
-        <aside class="card">
-            <p>Sala <strong id="room-code" class="room-code"></strong></p>
-            <p>♔ Blancas: <span id="white-name"></span><br>♚ Negras: <span id="black-name"></span></p>
-            <p id="my-color" class="muted"></p>
-            <p id="status" class="status"></p>
-            <p id="countdown" class="countdown" hidden></p>
-            <h2>Movimientos</h2>
-            <ol id="moves" class="moves"></ol>
+        <div class="board-area">
+            <div id="player-top" class="player-bar">
+                <span class="dot"></span><span id="player-top-name" class="player-name"></span>
+                <span id="player-top-tag" class="tag"></span>
+            </div>
+            <div id="board" class="board"></div>
+            <div id="player-bottom" class="player-bar">
+                <span class="dot"></span><span id="player-bottom-name" class="player-name"></span>
+                <span id="player-bottom-tag" class="tag"></span>
+            </div>
+        </div>
+        <aside class="side">
+            <div class="card info">
+                <p class="room">Sala <strong id="room-code" class="room-code"></strong></p>
+                <p id="my-color" class="muted"></p>
+                <p id="status" class="status"></p>
+                <p id="countdown" class="countdown" hidden></p>
+            </div>
+            <div class="card moves-card">
+                <h2 class="card-title">Movimientos</h2>
+                <div id="moves" class="moves-list"></div>
+                <p id="moves-empty" class="muted moves-empty">Aún no hay jugadas.</p>
+                <div id="replay-banner" class="replay-banner" hidden>
+                    <span id="replay-text"></span>
+                    <button id="back-to-live" class="small">Volver al final</button>
+                </div>
+                <div class="nav" role="group" aria-label="Navegar por las jugadas">
+                    <button id="nav-first" class="nav-btn" title="Inicio (↑)">⏮</button>
+                    <button id="nav-prev" class="nav-btn" title="Anterior (←)">◀</button>
+                    <button id="nav-next" class="nav-btn" title="Siguiente (→)">▶</button>
+                    <button id="nav-last" class="nav-btn" title="Final (↓)">⏭</button>
+                </div>
+            </div>
             <div class="actions">
                 <button id="draw" hidden>Declarar tablas</button>
-                <button id="resign">Rendirse</button>
+                <button id="resign" class="danger">Rendirse</button>
                 <button id="leave" class="secondary">Salir</button>
             </div>
         </aside>
