@@ -644,11 +644,17 @@ Además, convierte el historial en algo útil de verdad, porque cada partida gua
 - Las pistas de movimientos requieren una petición extra al servidor por cada posición, y no se muestran en el modo
   de pruebas del frontend (`?fake`), que no conoce las reglas.
 
-## Capturas del proyecto
+## Capturas del proyecto (PRIMERA VERSIÓN)
 <img width="701" height="537" alt="image" src="https://github.com/user-attachments/assets/8649d641-44fc-49ce-a80e-87bd146b96cd" />
 <img width="719" height="628" alt="image" src="https://github.com/user-attachments/assets/1f1706b6-1ab0-4096-be74-3e144f9c4f96" />
 <img width="1349" height="479" alt="image" src="https://github.com/user-attachments/assets/06661023-fed1-43ea-8603-3e68c43393c8" />
 <img width="770" height="452" alt="image" src="https://github.com/user-attachments/assets/d308049f-77aa-43b1-ac46-69888b951cd8" />
+
+## Capturas del proyecto (VERSIÓN FINAL)
+<img width="1911" height="965" alt="image" src="https://github.com/user-attachments/assets/2b78308e-8d99-4bf8-b800-4e08396fa3b0" />
+<img width="1912" height="965" alt="image" src="https://github.com/user-attachments/assets/5166e4a9-6412-4622-b8ce-0fe68d555ef1" />
+<img width="1915" height="960" alt="image" src="https://github.com/user-attachments/assets/66f2d891-d16c-425a-9af8-6bd48cbe135b" />
+<img width="1911" height="911" alt="image" src="https://github.com/user-attachments/assets/54679fc2-ad39-484a-8694-96a30549a38c" />
 
 ## Verificación realizada
 
