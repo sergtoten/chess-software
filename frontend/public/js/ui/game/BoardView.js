@@ -10,7 +10,7 @@ export class BoardView {
         });
     }
 
-    render(pieces, lastMove, orientation, selected, targets = []) {
+    render(pieces, lastMove, orientation, selected, targets = [], checked = null) {
         const files = orientation === "black" ? "hgfedcba" : "abcdefgh";
         const ranks = orientation === "black" ? "12345678" : "87654321";
         const highlighted = lastMove ? [lastMove.slice(0, 2), lastMove.slice(2, 4)] : [];
@@ -23,6 +23,7 @@ export class BoardView {
                 cell.dataset.square = name;
                 cell.className = "square " + (isLight(file, rank) ? "light" : "dark");
                 if (highlighted.includes(name)) cell.classList.add("last-move");
+                if (name === checked) cell.classList.add("check");
                 if (name === selected) cell.classList.add("selected");
 
                 const piece = pieces[name];

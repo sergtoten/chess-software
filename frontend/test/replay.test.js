@@ -116,3 +116,24 @@ test("la vista avisa a los suscritos", () => {
     session.goToPly(0);
     assert.deepEqual(changes, ["view"]);
 });
+
+function checkSession(status, turn, pieces) {
+    const session = new GameSession(new MemoryStorage());
+    session.game = { id: "g1", moves: ["f2f3", "e7e5", "g2g4", "d8h4"], pieces, status, turn };
+    return session;
+}
+
+const kings = { e1: { color: "white", type: "king" }, e8: { color: "black", type: "king" } };
+
+test("en jaque o jaque mate se marca el rey del bando al que le toca", () => {
+    assert.equal(checkSession("Check", "white", kings).checkedKingSquare(), "e1");
+    assert.equal(checkSession("Checkmate", "black", kings).checkedKingSquare(), "e8");
+});
+
+test("sin jaque, o mirando jugadas anteriores, no se marca ningún rey", () => {
+    assert.equal(checkSession("Ongoing", "white", kings).checkedKingSquare(), null);
+    assert.equal(checkSession("Resigned", "white", kings).checkedKingSquare(), null);
+    const session = checkSession("Checkmate", "white", kings);
+    session.goToPly(2);
+    assert.equal(session.checkedKingSquare(), null);
+});

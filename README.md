@@ -662,8 +662,8 @@ mvn -f analytics-service/pom.xml test
 cd frontend && npm test
 ```
 
-Resultado: **452 pruebas, todas en verde** (310 en `game-service`, 32 en `login-service`, 18 en
-`register-service`, 22 en `analytics-service` y 70 en el frontend). Cubren las reglas del ajedrez, cada caso de uso
+Resultado: **454 pruebas, todas en verde** (310 en `game-service`, 32 en `login-service`, 18 en
+`register-service`, 22 en `analytics-service` y 72 en el frontend). Cubren las reglas del ajedrez, cada caso de uso
 con almacenes en memoria, los plazos de desconexión e inactividad, los eventos, el JSON, el data lake y los casos de
 uso y adaptadores del frontend. Los tests de los servicios Java también se ejecutan al construir sus imágenes.
 

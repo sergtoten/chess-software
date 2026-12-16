@@ -86,6 +86,13 @@ export class GameSession {
         return this.isViewingPast() ? this.steps[this.viewedPly].pieces : this.#game.pieces;
     }
 
+    checkedKingSquare() {
+        const { status, turn } = this.#game;
+        if (this.isViewingPast() || (status !== "Check" && status !== "Checkmate")) return null;
+        const entry = Object.entries(this.#game.pieces).find(([, p]) => p.type === "king" && p.color === turn);
+        return entry ? entry[0] : null;
+    }
+
     viewedLastMove() {
         return this.isViewingPast() ? this.steps[this.viewedPly].move : (this.#game.moves.at(-1) ?? null);
     }

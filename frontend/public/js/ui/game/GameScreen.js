@@ -97,7 +97,7 @@ export class GameScreen {
         const selected = this.session.isViewingPast() ? null : this.input.selected;
         const targets = selected ? this.session.targetsFrom(selected) : [];
         this.board.render(this.session.viewedPieces(), this.session.viewedLastMove(),
-            this.session.myColor(), selected, targets);
+            this.session.myColor(), selected, targets, this.session.checkedKingSquare());
         this.panel.render();
     }
 }
