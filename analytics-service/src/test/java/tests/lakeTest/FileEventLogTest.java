@@ -31,12 +31,12 @@ public class FileEventLogTest {
 
     private static String createdLine(String eventId, String gameId) {
         return "{\"eventId\":\"" + eventId + "\",\"type\":\"GameCreated\",\"occurredAt\":\"2026-12-07T10:00:00Z\","
-                + "\"gameId\":\"" + gameId + "\",\"playerId\":\"ana\",\"color\":\"White\",\"roomCode\":\"ABCDEF\"}";
+                + "\"gameId\":\"" + gameId + "\",\"data\":{\"playerId\":\"ana\",\"color\":\"White\",\"roomCode\":\"ABCDEF\"}}";
     }
 
     private static String moveLine(String eventId, String gameId) {
         return "{\"eventId\":\"" + eventId + "\",\"type\":\"MoveMade\",\"occurredAt\":\"2026-12-07T10:00:01Z\","
-                + "\"gameId\":\"" + gameId + "\",\"playerId\":\"ana\",\"color\":\"White\",\"move\":\"e2e4\",\"status\":\"Ongoing\"}";
+                + "\"gameId\":\"" + gameId + "\",\"data\":{\"playerId\":\"ana\",\"color\":\"White\",\"move\":\"e2e4\",\"status\":\"Ongoing\"}}";
     }
 
     private List<String> eventIds() {
@@ -71,7 +71,7 @@ public class FileEventLogTest {
     public void anUnknownEventTypeIsSkipped() throws IOException {
         write("2026-12-07.jsonl",
                 createdLine("e1", "g1"),
-                "{\"eventId\":\"e2\",\"type\":\"ChatSent\",\"occurredAt\":\"2026-12-07T10:00:00Z\",\"gameId\":\"g1\"}");
+                "{\"eventId\":\"e2\",\"type\":\"ChatSent\",\"occurredAt\":\"2026-12-07T10:00:00Z\",\"gameId\":\"g1\",\"data\":{}}");
 
         assertThat(eventIds()).containsExactly("e1");
     }
@@ -79,10 +79,10 @@ public class FileEventLogTest {
     @Test
     public void understandsTheLinesWrittenByGameService() throws IOException {
         write("2026-12-07.jsonl",
-                "{\"eventId\":\"7e947ee6-b6f3-45b7-ace8-555bfc84aad1\",\"type\":\"GameCreated\",\"occurredAt\":\"2026-12-07T21:39:02.461962188Z\",\"gameId\":\"bcc5787b-4471-446a-a507-7f30f63bd135\",\"playerId\":\"7b9d54dd-45c5-4fad-b54b-3c9a635a617a\",\"color\":\"White\",\"roomCode\":\"B8AXMD\"}",
-                "{\"eventId\":\"a1f0c2d3-0000-4000-8000-000000000001\",\"type\":\"PlayerJoined\",\"occurredAt\":\"2026-12-07T21:39:10Z\",\"gameId\":\"bcc5787b-4471-446a-a507-7f30f63bd135\",\"playerId\":\"90dbf9f9-1840-4c71-8891-f4ea71c07752\",\"color\":\"Black\"}",
-                "{\"eventId\":\"293940cf-3a31-4f34-95ae-ce70e9820d90\",\"type\":\"MoveMade\",\"occurredAt\":\"2026-12-07T21:37:31.603505309Z\",\"gameId\":\"ac3bd0a4-2e66-4e04-b172-57290b614bfd\",\"playerId\":\"90dbf9f9-1840-4c71-8891-f4ea71c07752\",\"color\":\"Black\",\"move\":\"d8h4\",\"status\":\"Checkmate\"}",
-                "{\"eventId\":\"44525559-ecd4-42aa-90d5-6f773dd56f16\",\"type\":\"GameFinished\",\"occurredAt\":\"2026-12-07T21:37:31.603505309Z\",\"gameId\":\"ac3bd0a4-2e66-4e04-b172-57290b614bfd\",\"result\":\"BlackWins\",\"reason\":\"Checkmate\"}");
+                "{\"eventId\":\"7e947ee6-b6f3-45b7-ace8-555bfc84aad1\",\"type\":\"GameCreated\",\"occurredAt\":\"2026-12-07T21:39:02.461962188Z\",\"gameId\":\"bcc5787b-4471-446a-a507-7f30f63bd135\",\"data\":{\"playerId\":\"7b9d54dd-45c5-4fad-b54b-3c9a635a617a\",\"color\":\"White\",\"roomCode\":\"B8AXMD\"}}",
+                "{\"eventId\":\"a1f0c2d3-0000-4000-8000-000000000001\",\"type\":\"PlayerJoined\",\"occurredAt\":\"2026-12-07T21:39:10Z\",\"gameId\":\"bcc5787b-4471-446a-a507-7f30f63bd135\",\"data\":{\"playerId\":\"90dbf9f9-1840-4c71-8891-f4ea71c07752\",\"color\":\"Black\"}}",
+                "{\"eventId\":\"293940cf-3a31-4f34-95ae-ce70e9820d90\",\"type\":\"MoveMade\",\"occurredAt\":\"2026-12-07T21:37:31.603505309Z\",\"gameId\":\"ac3bd0a4-2e66-4e04-b172-57290b614bfd\",\"data\":{\"playerId\":\"90dbf9f9-1840-4c71-8891-f4ea71c07752\",\"color\":\"Black\",\"move\":\"d8h4\",\"status\":\"Checkmate\"}}",
+                "{\"eventId\":\"44525559-ecd4-42aa-90d5-6f773dd56f16\",\"type\":\"GameFinished\",\"occurredAt\":\"2026-12-07T21:37:31.603505309Z\",\"gameId\":\"ac3bd0a4-2e66-4e04-b172-57290b614bfd\",\"data\":{\"result\":\"BlackWins\",\"reason\":\"Checkmate\"}}");
 
         List<LakeEvent> events = new FileEventLog(root).readAll();
 

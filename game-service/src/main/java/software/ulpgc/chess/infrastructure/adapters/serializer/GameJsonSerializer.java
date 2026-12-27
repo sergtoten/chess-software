@@ -2,18 +2,15 @@ package software.ulpgc.chess.infrastructure.adapters.serializer;
 
 import com.google.gson.Gson;
 import software.ulpgc.chess.application.model.game.Game;
-import software.ulpgc.chess.application.model.position.Move;
 import software.ulpgc.chess.application.model.game.PlayedMove;
 import software.ulpgc.chess.application.model.game.Player;
-import software.ulpgc.chess.application.model.board.Piece;
-import software.ulpgc.chess.application.model.board.Square;
 import software.ulpgc.chess.application.ports.serializer.GameSerializer;
 import software.ulpgc.chess.application.ports.serializer.PositionSerializer;
+import software.ulpgc.chess.infrastructure.adapters.UciMoves;
 import software.ulpgc.chess.infrastructure.adapters.dto.GameJson;
 import software.ulpgc.chess.infrastructure.adapters.dto.PlayerJson;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 public class GameJsonSerializer implements GameSerializer {

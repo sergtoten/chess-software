@@ -1,13 +1,12 @@
 package software.ulpgc.chess.infrastructure.adapters.events;
 
 import com.google.gson.Gson;
-import software.ulpgc.chess.application.model.event.*;
+import software.ulpgc.chess.application.model.event.GameEvent;
 import software.ulpgc.chess.application.ports.events.EventListener;
-import software.ulpgc.chess.infrastructure.adapters.dto.EventJson;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import software.ulpgc.chess.infrastructure.adapters.serializer.UciMoves;
+import software.ulpgc.chess.infrastructure.adapters.dto.EventJsonMapper;
 
 import java.io.File;
 import java.io.IOException;
@@ -16,7 +15,6 @@ import java.nio.file.Files;
 import java.nio.file.StandardOpenOption;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
-import java.util.UUID;
 
 public class DataLakeGameEventListener implements EventListener {
     private static final Logger LOG = LoggerFactory.getLogger(DataLakeGameEventListener.class);
@@ -30,26 +28,9 @@ public class DataLakeGameEventListener implements EventListener {
 
     @Override
     public synchronized void on(GameEvent event) {
-        String line = gson.toJson(toJson(event));
+        String line = gson.toJson(EventJsonMapper.from(event));
         try { append(fileFor(event), line); }
         catch (IOException e) { LOG.error("Cannot write to datalake: {}", line, e); }
-    }
-
-    private EventJson toJson(GameEvent event) {
-        String id = UUID.randomUUID().toString();
-        String at = event.occurredAt().toString();
-        String game = event.gameId();
-        return switch (event) {
-            case GameCreated e -> new EventJson(id, "GameCreated", at, game,
-                    e.creatorId(), e.creatorColor().name(), e.roomCode(),
-                    null, null, null, null);
-            case PlayerJoined e -> new EventJson(id, "PlayerJoined", at, game, e.playerId(), e.color().name(),
-                    null, null, null, null, null);
-            case MoveMade e     -> new EventJson(id, "MoveMade", at, game, e.playerId(), e.color().name(),
-                    null, UciMoves.toText(e.move()), e.status().name(), null, null);
-            case GameFinished e -> new EventJson(id, "GameFinished", at, game, null,
-                    null, null, null, null, e.result().name(), e.reason().name());
-        };
     }
 
     private File fileFor(GameEvent event) {

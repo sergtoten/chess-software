@@ -8,16 +8,16 @@ import software.ulpgc.chess.application.model.board.Square;
 import software.ulpgc.chess.application.ports.serializer.BoardSerializer;
 import software.ulpgc.chess.infrastructure.adapters.FenSymbols;
 
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
 public class FenBoardSerializer implements BoardSerializer {
 
     @Override
     public String serialize(Board board) {
-        StringBuilder fen = new StringBuilder();
-        for (int rank = Rank.values().length - 1; rank >= 0; rank--) {
-            fen.append(serializeRank(board, rank));
-            if (rank > 0 ) fen.append("/");
-        }
-        return fen.toString();
+        return IntStream.iterate(Rank.values().length - 1, rank -> rank >= 0, rank -> rank - 1)
+                .mapToObj(rank -> serializeRank(board, rank))
+                .collect(Collectors.joining("/"));
     }
 
     private String serializeRank(Board board, int rank) {

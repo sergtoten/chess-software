@@ -19,10 +19,20 @@ public final class MoveReader {
 
     public static Optional<MoveRequest> from(UseCase.Input input) {
         String move = input.get(MOVE);
-        if (move == null || !MOVE_FORMAT.matcher(move).matches()) return Optional.empty();
         String promotion = input.get(PROMOTION);
-        if (promotion != null && !PROMOTION_KINDS.contains(promotion)) return Optional.empty();
-        Move parsed = new Move(Square.at(move.substring(0, 2)), Square.at(move.substring(2, 4)));
-        return Optional.of(new MoveRequest(parsed, Optional.ofNullable(promotion)));
+        if (!isValidMove(move) || !isValidPromotion(promotion)) return Optional.empty();
+        return Optional.of(new MoveRequest(toMove(move), Optional.ofNullable(promotion)));
+    }
+
+    private static boolean isValidMove(String move) {
+        return move != null && MOVE_FORMAT.matcher(move).matches();
+    }
+
+    private static boolean isValidPromotion(String promotion) {
+        return promotion == null || PROMOTION_KINDS.contains(promotion);
+    }
+
+    private static Move toMove(String move) {
+        return new Move(Square.at(move.substring(0, 2)), Square.at(move.substring(2, 4)));
     }
 }

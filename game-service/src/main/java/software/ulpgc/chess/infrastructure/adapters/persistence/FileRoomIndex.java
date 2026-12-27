@@ -5,6 +5,7 @@ import software.ulpgc.chess.application.ports.persistence.RoomIndex;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.util.Optional;
 
 public class FileRoomIndex implements RoomIndex {
@@ -28,11 +29,11 @@ public class FileRoomIndex implements RoomIndex {
 
     @Override
     public Optional<String> findGameId(String roomCode) {
-        File file = toFile(roomCode);
-        if (!file.exists()) return Optional.empty();
         try {
-            byte[] data = Files.readAllBytes(file.toPath());
+            byte[] data = Files.readAllBytes(toFile(roomCode).toPath());
             return Optional.of(new String(data));
+        }catch (NoSuchFileException e) {
+            return Optional.empty();
         } catch (IOException e) {
             throw new RuntimeException(e);
         }

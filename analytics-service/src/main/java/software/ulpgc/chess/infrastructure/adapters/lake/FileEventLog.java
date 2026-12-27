@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public class FileEventLog implements EventLog {
@@ -71,11 +72,12 @@ public class FileEventLog implements EventLog {
 
     private Optional<LakeEvent> toEvent(EventJson json) {
         Instant at = Instant.parse(json.occurredAt());
+        Map<String, String> data = json.data();
         return switch (json.type()) {
-            case "GameCreated" -> Optional.of(new GameCreated(json.eventId(), json.gameId(), at, json.playerId(), Color.valueOf(json.color())));
-            case "PlayerJoined" -> Optional.of(new PlayerJoined(json.eventId(), json.gameId(), at, json.playerId(), Color.valueOf(json.color())));
-            case "MoveMade" -> Optional.of(new MoveMade(json.eventId(), json.gameId(), at, json.move(), json.status()));
-            case "GameFinished" -> Optional.of(new GameFinished(json.eventId(), json.gameId(), at, GameResult.valueOf(json.result()), json.reason()));
+            case "GameCreated" -> Optional.of(new GameCreated(json.eventId(), json.gameId(), at, data.get("playerId"), Color.valueOf(data.get("color"))));
+            case "PlayerJoined" -> Optional.of(new PlayerJoined(json.eventId(), json.gameId(), at, data.get("playerId"), Color.valueOf(data.get("color"))));
+            case "MoveMade" -> Optional.of(new MoveMade(json.eventId(), json.gameId(), at, data.get("move"), data.get("status")));
+            case "GameFinished" -> Optional.of(new GameFinished(json.eventId(), json.gameId(), at, GameResult.valueOf(data.get("result")), data.get("reason")));
             default -> {
                 LOG.warn("tipo de evento desconocido en el data lake: {}", json.type());
                 yield Optional.empty();

@@ -37,13 +37,15 @@ public class GameLoader {
 
     public Optional<Game> load(String gameId, Optional<String> playerId) {
         Optional<Game> stored = store.load(gameId).map(deserializer::deserialize);
-        if (stored.isEmpty()) return Optional.empty();
+        return stored.isEmpty() ?  Optional.empty() : loadGame(stored, playerId);
+    }
+
+    private Optional<Game> loadGame(Optional<Game> stored, Optional<String> playerId) {
         Instant now = clock.now();
         Game game = endIfExpired(stored.get(), now);
         recordPresence(game, playerId, now);
         return Optional.of(game);
     }
-
     private void recordPresence(Game game, Optional<String> playerId, Instant now) {
         playerId.flatMap(game::colorOf).ifPresent(color -> presence.touch(game.id(), color, now));
     }

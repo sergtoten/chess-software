@@ -56,16 +56,17 @@ Una **fila = una partida**. Equivale a un fichero JSON de la carpeta `games/` en
 ### 3.1 `EventJson` (infraestructura, existe en los dos servicios)
 
 Es el formato de **cada línea** del fichero `.jsonl`. Un solo record para los cuatro tipos de evento: el campo `type`
-dice cuál es y solo se rellenan los campos que ese tipo necesita; el resto quedan a `null` y Gson omite esas claves.
+dice cuál es, los campos comunes son fijos y los propios de cada tipo van en el mapa `data`. En `game-service` lo
+construye `EventJsonMapper`; en `analytics-service` lo lee `FileEventLog`.
 
 | Campo | `GameCreated` | `PlayerJoined` | `MoveMade` | `GameFinished` |
 |---|---|---|---|---|
 | `eventId`, `type`, `occurredAt`, `gameId` | sí | sí | sí | sí |
-| `playerId` / `color` | creador | invitado | quien mueve | |
-| `roomCode` | sí | | | |
-| `move` | | | `"e2e4"` | |
-| `status` | | | `Check`, `Checkmate`… | |
-| `result` / `reason` | | | | `BlackWins` / `Checkmate` |
+| `data`: `playerId` / `color` | creador | invitado | quien mueve | |
+| `data`: `roomCode` | sí | | | |
+| `data`: `move` | | | `"e2e4"` | |
+| `data`: `status` | | | `Check`, `Checkmate`… | |
+| `data`: `result` / `reason` | | | | `BlackWins` / `Checkmate` |
 
 Todo son `String` (regla de los DTO: fechas y enums se convierten a texto en el borde). `eventId` es un UUID que permite
 no procesar dos veces el mismo evento.

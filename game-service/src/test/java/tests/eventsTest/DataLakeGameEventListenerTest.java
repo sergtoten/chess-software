@@ -45,6 +45,10 @@ class DataLakeGameEventListenerTest {
                 .toList();
     }
 
+    private static JsonObject dataOf(JsonObject line) {
+        return line.getAsJsonObject("data");
+    }
+
     @Test
     @DisplayName("GameCreated escribe una línea con tipo, id, partida, sala, jugador, color y hora")
     void gameCreatedLine() throws IOException {
@@ -56,9 +60,9 @@ class DataLakeGameEventListenerTest {
         assertThat(line.get("type").getAsString()).isEqualTo("GameCreated");
         assertThat(line.get("eventId").getAsString()).isNotBlank();
         assertThat(line.get("gameId").getAsString()).isEqualTo("g1");
-        assertThat(line.get("roomCode").getAsString()).isEqualTo("ABC234");
-        assertThat(line.get("playerId").getAsString()).isEqualTo("p1");
-        assertThat(line.get("color").getAsString()).isEqualTo("White");
+        assertThat(dataOf(line).get("roomCode").getAsString()).isEqualTo("ABC234");
+        assertThat(dataOf(line).get("playerId").getAsString()).isEqualTo("p1");
+        assertThat(dataOf(line).get("color").getAsString()).isEqualTo("White");
         assertThat(line.get("occurredAt").getAsString()).isEqualTo("2026-12-07T10:00:00Z");
     }
 
@@ -70,10 +74,10 @@ class DataLakeGameEventListenerTest {
 
         JsonObject line = linesOf("2026-12-07").getFirst();
         assertThat(line.get("type").getAsString()).isEqualTo("MoveMade");
-        assertThat(line.get("move").getAsString()).isEqualTo("a7a8q");
-        assertThat(line.get("status").getAsString()).isEqualTo("Check");
-        assertThat(line.get("playerId").getAsString()).isEqualTo("p1");
-        assertThat(line.get("color").getAsString()).isEqualTo("White");
+        assertThat(dataOf(line).get("move").getAsString()).isEqualTo("a7a8q");
+        assertThat(dataOf(line).get("status").getAsString()).isEqualTo("Check");
+        assertThat(dataOf(line).get("playerId").getAsString()).isEqualTo("p1");
+        assertThat(dataOf(line).get("color").getAsString()).isEqualTo("White");
     }
 
     @Test
@@ -83,8 +87,8 @@ class DataLakeGameEventListenerTest {
 
         JsonObject line = linesOf("2026-12-07").getFirst();
         assertThat(line.get("type").getAsString()).isEqualTo("GameFinished");
-        assertThat(line.get("result").getAsString()).isEqualTo("BlackWins");
-        assertThat(line.get("reason").getAsString()).isEqualTo("Checkmate");
+        assertThat(dataOf(line).get("result").getAsString()).isEqualTo("BlackWins");
+        assertThat(dataOf(line).get("reason").getAsString()).isEqualTo("Checkmate");
     }
 
     @Test
@@ -93,12 +97,12 @@ class DataLakeGameEventListenerTest {
         listener().on(new PlayerJoined("g1", "p2", Color.Black, T0));
 
         JsonObject line = linesOf("2026-12-07").getFirst();
-        assertThat(line.get("playerId").getAsString()).isEqualTo("p2");
-        assertThat(line.get("color").getAsString()).isEqualTo("Black");
-        assertThat(line.has("result")).isFalse();
-        assertThat(line.has("reason")).isFalse();
-        assertThat(line.has("move")).isFalse();
-        assertThat(line.has("roomCode")).isFalse();
+        assertThat(dataOf(line).get("playerId").getAsString()).isEqualTo("p2");
+        assertThat(dataOf(line).get("color").getAsString()).isEqualTo("Black");
+        assertThat(dataOf(line).has("result")).isFalse();
+        assertThat(dataOf(line).has("reason")).isFalse();
+        assertThat(dataOf(line).has("move")).isFalse();
+        assertThat(dataOf(line).has("roomCode")).isFalse();
     }
 
     @Test

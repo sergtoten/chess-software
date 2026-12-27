@@ -6,10 +6,9 @@ import software.ulpgc.chess.application.model.board.Square;
 import software.ulpgc.chess.application.model.position.State;
 import software.ulpgc.chess.application.ports.deserializer.StateDeserializer;
 import software.ulpgc.chess.infrastructure.adapters.FenSymbols;
-
-import java.util.HashSet;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 public class FenStateDeserializer implements StateDeserializer {
 
@@ -19,27 +18,27 @@ public class FenStateDeserializer implements StateDeserializer {
     }
 
     private State deserialize(String[] split) {
-        return new State(colorTurn(split[1].charAt(0)), castlingRight(split[2]), onPassant(split[3]), halfMove(split[4]), fullmove(split[5]));
+        return new State(colorTurn(split[1].charAt(0)), castlingRight(split[2]),
+                onPassant(split[3]), halfMove(split[4]), fullmove(split[5]));
     }
 
-    private int fullmove(String s) {
-        return Integer.parseInt(s);
+    private int fullmove(String number) {
+        return Integer.parseInt(number);
     }
 
-    private int halfMove(String s) {
-        return Integer.parseInt(s);
+    private int halfMove(String number) {
+        return Integer.parseInt(number);
     }
 
-    private Optional<Square> onPassant(String s) {
-        return s.equals("-") ? Optional.empty() : Optional.of(Square.at(s));
+    private Optional<Square> onPassant(String square) {
+        return square.equals("-") ? Optional.empty() : Optional.of(Square.at(square));
     }
 
-    private Set<CastlingRight> castlingRight(String s) {
-        Set<CastlingRight> result = new HashSet<>();
-        if (s.equals("-")) return result;
-        for (char c : s.toCharArray())
-            result.add(castlingRight(c));
-        return result;
+    private Set<CastlingRight> castlingRight(String castlings) {
+        if (castlings.equals("-")) return Set.of();
+        return castlings.chars()
+                .mapToObj(c -> castlingRight((char) c))
+                .collect(Collectors.toSet());
     }
 
     private CastlingRight castlingRight(char c) {

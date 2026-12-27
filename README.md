@@ -492,9 +492,9 @@ identificador de la partida. El código tiene seis caracteres del alfabeto `A-H 
 ### Eventos (data lake, ficheros JSONL)
 
 `game-service` añade una línea al fichero `AAAA-MM-DD.jsonl` del día (en UTC) por cada hecho relevante. Hay cuatro
-tipos de evento y cada uno rellena solo los campos que le corresponden; los demás se omiten.
+tipos de evento: los campos comunes van en la raíz de la línea y los propios de cada tipo, dentro de `data`.
 
-| Evento | Campos propios |
+| Evento | Campos propios (en `data`) |
 |---|---|
 | `GameCreated` | `playerId` (creador), `color`, `roomCode` |
 | `PlayerJoined` | `playerId`, `color` |

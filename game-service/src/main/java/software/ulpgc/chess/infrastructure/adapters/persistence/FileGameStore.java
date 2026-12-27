@@ -5,6 +5,7 @@ import software.ulpgc.chess.application.ports.persistence.GameStore;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.util.Optional;
 
 public class FileGameStore implements GameStore {
@@ -17,11 +18,11 @@ public class FileGameStore implements GameStore {
 
     @Override
     public Optional<String> load(String id) {
-        File file = toFile(id);
-        if (!file.exists()) return Optional.empty();
         try {
-            byte[] data = Files.readAllBytes(file.toPath());
+            byte[] data = Files.readAllBytes(toFile(id).toPath());
             return Optional.of(new String(data));
+        } catch (NoSuchFileException e) {
+            return Optional.empty();
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
