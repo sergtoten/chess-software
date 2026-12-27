@@ -28,6 +28,15 @@ function Start-Stack {
     Write-Host "Todo arrancado" -ForegroundColor Green
 }
 
+# nginx solo mira la dirección de cada servicio al arrancar: si se han recreado, hay que reiniciarlo
+function Restart-Proxy {
+    docker compose restart frontend
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "No se pudo reiniciar frontend, mira el error de arriba" -ForegroundColor Red
+        exit 1
+    }
+}
+
 function Wait-ForWeb {
     Write-Host "Esperando a que la web responda..." -ForegroundColor Cyan
     for ($i = 0; $i -lt 60; $i++) {
@@ -47,6 +56,7 @@ function Open-Web {
 Assert-DockerRunning
 Initialize-EnvFile
 Start-Stack
+Restart-Proxy
 Wait-ForWeb
 Open-Web
 Write-Host "Listo: $Url (para parar, ejecuta stop.cmd)" -ForegroundColor Green

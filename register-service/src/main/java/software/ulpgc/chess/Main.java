@@ -1,6 +1,7 @@
 package software.ulpgc.chess;
 
 import io.javalin.Javalin;
+import io.javalin.config.JavalinConfig;
 import io.javalin.http.Context;
 import software.ulpgc.chess.application.UseCase;
 import software.ulpgc.chess.application.ports.persistence.UserStore;
@@ -15,11 +16,19 @@ import java.sql.SQLException;
 public class Main {
 
     static void main() throws SQLException {
-        int port = Integer.parseInt(envOrDefault("PORT", "8082"));
-        UserStore store = MySqlUserStore.createWith(requiredEnv("DB_URL"), requiredEnv("DB_USER"), requiredEnv("DB_PASSWORD"));
+        Settings settings = Settings.fromEnvironment();
+        UserStore store = MySqlUserStore.createWith(settings.dbUrl(), settings.dbUser(), settings.dbPassword());
+        Javalin.create(config -> init(config, store)).start(settings.port());
+    }
+
+    private static void init(JavalinConfig config, UserStore store) {
         UseCase register = new RegisterUserUseCase(new BCryptPasswordHasher(), store, new SystemClock());
 
-        Javalin.create(config -> config.routes.post("/register", c -> execute(c, register))).start(port);
+        routes(config, register);
+    }
+
+    private static void routes(JavalinConfig config, UseCase register) {
+        config.routes.post("/register", c -> execute(c, register));
     }
 
     private static void execute(Context context, UseCase operation) {
@@ -27,16 +36,5 @@ public class Main {
         context.contentType("application/json");
         context.result(output.result());
         context.status(output.status());
-    }
-
-    private static String envOrDefault(String name, String defaultValue) {
-        String value = System.getenv(name);
-        return value != null ? value : defaultValue;
-    }
-
-    private static String requiredEnv(String name) {
-        String value = System.getenv(name);
-        if (value == null || value.isBlank()) throw new IllegalStateException("Falta la variable de entorno " + name);
-        return value;
     }
 }

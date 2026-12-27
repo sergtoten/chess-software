@@ -41,7 +41,8 @@ Doble clic en **`start.cmd`** desde el Explorador de archivos. El lanzador:
 1. Comprueba que Docker responde.
 2. Crea el fichero `.env` a partir de `.env.example` si no existe (con contraseñas de ejemplo, válidas para uso local).
 3. Construye y arranca todos los contenedores.
-4. Espera a que la web responda y abre **http://localhost:8000** en el navegador.
+4. Reinicia `frontend`, para que nginx use la dirección actual de cada servicio.
+5. Espera a que la web responda y abre **http://localhost:8000** en el navegador.
 
 La primera vez tarda unos minutos, porque compila los cuatro servicios Java y pasa sus tests. Las siguientes
 veces usa la caché y arranca en unos segundos. Se puede ejecutar tantas veces como se quiera: levanta lo que falte y
@@ -204,10 +205,10 @@ flowchart LR
 
 | Capa | Paquete | Contenido |
 |---|---|---|
-| Modelo | `application.model.board`, `.position`, `.game`, `.event` | `Board`, `Square`, `Piece`, `Position`, `State`, `Move`, `Game`, `GameStatus`, `GameResult`, `Player`, `Seats`, `PlayedMove`, y los eventos `GameCreated`, `PlayerJoined`, `MoveMade` y `GameFinished` |
-| Servicios de dominio | `application.domain.service` | Reglas: `GameRules`, `MoveApplier`, `MoveGenerate`, `PawnMoveGenerate`, `CastlingMoveGenerator`, `EnPassantMoveGenerator`. Plazos: `DisconnectionPolicy`, `InactivityPolicy`, `GameExpiry`. `GamePlayer` |
+| Modelo | `application.model.board`, `.position`, `.game`, `.event` | `Board`, `Square`, `Piece`, `Position`, `State`, `Move`, `Game`, `GameStatus`, `GameResult`, `Player`, `Seat`, `PlayedMove`, y los eventos `GameCreated`, `PlayerJoined`, `MoveMade` y `GameFinished` |
+| Servicios de dominio | `application.domain.rules`, `.support`, `.exception` | Reglas: `GameRules`, `MoveApplier`, `MoveGenerate`, `PawnMoveGenerate`, `CastlingMoveGenerator`, `EnPassantMoveGenerator`, `GamePlayer`. Plazos: `DisconnectionPolicy`, `InactivityPolicy`, `GameExpiry`. Apoyo: `StateUpdater`, `BoardWalker`, `CastlingSide`. Excepciones: `GameRuleViolation` y sus casos `IllegalMove`, `InvalidPromotion` y `UnexpectedPromotion` |
 | Casos de uso | `application.usecases` | `CreateGameUseCase`, `JoinGameUseCase`, `RetrieveGameUseCase`, `UpdateGameUseCase`, `LegalMovesUseCase`, `ResignGameUseCase`, `ClaimDrawUseCase` |
-| Apoyo a los casos de uso | `application.usecases.input` y `.support` | Lectores y validación de la entrada (`GameIdReader`, `PlayerReader`, `MoveReader`, `RoomCodeReader`) y utilidades (`GameLoader`, `GameSaver`, `Failure`, `UseCaseOutput`) |
+| Apoyo a los casos de uso | `application.usecases.input` y `.support` | Lectores y validación de la entrada (`GameIdReader`, `PlayerReader`, `MoveReader`, `RoomCodeReader`) y utilidades (`GameRequest`, `GameLoader`, `GameSaver`, `Failure`, `UseCaseOutput`) |
 | Puertos | `application.ports` | Interfaces definidas por la aplicación (tabla siguiente) |
 | Adaptadores | `infrastructure.adapters` | Implementaciones de los puertos y adaptador de entrada HTTP |
 | Composición | `Main`, `Settings`, `Assembly` | Lee la configuración y construye el sistema |
@@ -559,6 +560,8 @@ pide el enunciado, en un único gesto.
 - Dos capas: `start.cmd` es solo el disparador (Windows no ejecuta un `.ps1` con doble clic) y `start.ps1` contiene
   la lógica, dividida en funciones con nombres que explican cada paso.
 - Se puede ejecutar varias veces: Docker Compose levanta lo que falte y deja como está lo que ya funciona.
+- Reinicia `frontend` después de arrancar: nginx solo resuelve la dirección de cada servicio al iniciarse y, si algún
+  contenedor se ha recreado, respondería 502.
 - No borra nunca datos: no usa la opción que elimina los volúmenes.
 - Espera a que la API responda antes de abrir el navegador, para no mostrar un error mientras los servicios aún
   arrancan.
