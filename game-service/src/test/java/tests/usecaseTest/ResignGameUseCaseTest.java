@@ -2,7 +2,7 @@ package tests.usecaseTest;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import software.ulpgc.chess.application.events.GameEventPublisher;
+import software.ulpgc.chess.infrastructure.adapters.events.GameEventPublisher;
 import software.ulpgc.chess.application.UseCase;
 import software.ulpgc.chess.application.model.game.Game;
 import software.ulpgc.chess.application.model.game.GameResult;
@@ -51,7 +51,7 @@ class ResignGameUseCaseTest {
     }
 
     private static Game withStatus(Game game, GameStatus status) {
-        return new Game(game.id(), game.roomCode(), game.white(), game.black(), game.position(), game.moves(),
+        return new Game(game.id(), game.roomCode(), game.seats(), game.position(), game.moves(),
                 status, game.result(), game.createdAt(), game.lastActivity());
     }
 

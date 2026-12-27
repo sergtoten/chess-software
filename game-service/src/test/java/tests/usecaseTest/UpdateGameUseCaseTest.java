@@ -2,7 +2,7 @@ package tests.usecaseTest;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import software.ulpgc.chess.application.events.GameEventPublisher;
+import software.ulpgc.chess.infrastructure.adapters.events.GameEventPublisher;
 import software.ulpgc.chess.application.UseCase;
 import software.ulpgc.chess.application.domain.rules.CastlingMoveGenerator;
 import software.ulpgc.chess.application.domain.rules.EnPassantMoveGenerator;
@@ -15,6 +15,7 @@ import software.ulpgc.chess.application.model.game.Game;
 import software.ulpgc.chess.application.model.game.GameResult;
 import software.ulpgc.chess.application.model.game.GameStatus;
 import software.ulpgc.chess.application.model.game.Player;
+import software.ulpgc.chess.application.model.game.Seat;
 import software.ulpgc.chess.application.model.board.Color;
 import software.ulpgc.chess.application.model.board.Piece;
 import software.ulpgc.chess.application.usecases.UpdateGameUseCase;
@@ -66,7 +67,7 @@ class UpdateGameUseCaseTest {
     }
 
     private Game ongoingGameFrom(String fenPosition) {
-        return new Game(ID, CODE, Optional.of(WHITE), Optional.of(BLACK), fen.deserialize(fenPosition), List.of(),
+        return new Game(ID, CODE, new Seat(Optional.of(WHITE), Optional.of(BLACK)), fen.deserialize(fenPosition), List.of(),
                 GameStatus.Ongoing, Optional.empty(), CREATED, JOINED);
     }
 

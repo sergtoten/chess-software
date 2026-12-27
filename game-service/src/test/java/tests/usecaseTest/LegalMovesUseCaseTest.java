@@ -13,6 +13,7 @@ import software.ulpgc.chess.application.model.board.Color;
 import software.ulpgc.chess.application.model.game.Game;
 import software.ulpgc.chess.application.model.game.GameStatus;
 import software.ulpgc.chess.application.model.game.Player;
+import software.ulpgc.chess.application.model.game.Seat;
 import software.ulpgc.chess.application.usecases.LegalMovesUseCase;
 import software.ulpgc.chess.infrastructure.adapters.deserializer.FenBoardDeserializer;
 import software.ulpgc.chess.infrastructure.adapters.deserializer.FenPositionDeserializer;
@@ -62,7 +63,7 @@ class LegalMovesUseCaseTest {
     }
 
     private Game gameFrom(String fenPosition, GameStatus status) {
-        return new Game(ID, CODE, Optional.of(WHITE), Optional.of(BLACK), fen.deserialize(fenPosition), List.of(),
+        return new Game(ID, CODE, new Seat(Optional.of(WHITE), Optional.of(BLACK)), fen.deserialize(fenPosition), List.of(),
                 status, Optional.empty(), CREATED, JOINED);
     }
 

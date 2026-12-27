@@ -1,6 +1,6 @@
-package software.ulpgc.chess.infrastructure.adapters;
+package software.ulpgc.chess.infrastructure.adapters.system;
 
-import software.ulpgc.chess.application.ports.Clock;
+import software.ulpgc.chess.application.ports.system.Clock;
 
 import java.time.Instant;
 

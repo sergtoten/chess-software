@@ -3,7 +3,7 @@ package tests.usecaseTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import software.ulpgc.chess.application.UseCase;
-import software.ulpgc.chess.application.events.GameEventPublisher;
+import software.ulpgc.chess.infrastructure.adapters.events.GameEventPublisher;
 import software.ulpgc.chess.application.model.board.Color;
 import software.ulpgc.chess.application.model.event.GameEvent;
 import software.ulpgc.chess.application.model.event.GameFinished;
@@ -11,6 +11,7 @@ import software.ulpgc.chess.application.model.game.Game;
 import software.ulpgc.chess.application.model.game.GameResult;
 import software.ulpgc.chess.application.model.game.GameStatus;
 import software.ulpgc.chess.application.model.game.Player;
+import software.ulpgc.chess.application.model.game.Seat;
 import software.ulpgc.chess.application.usecases.ClaimDrawUseCase;
 import software.ulpgc.chess.infrastructure.adapters.deserializer.FenBoardDeserializer;
 import software.ulpgc.chess.infrastructure.adapters.deserializer.FenPositionDeserializer;
@@ -52,7 +53,7 @@ class ClaimDrawUseCaseTest {
             store, TestLoaders.withoutTimeout(store, () -> NOW), () -> NOW, serializer, events);
 
     private Game gameWith(String position, GameStatus status) {
-        return new Game(ID, "ABC234", Optional.of(WHITE), Optional.of(BLACK), fen.deserialize(position),
+        return new Game(ID, "ABC234", new Seat(Optional.of(WHITE), Optional.of(BLACK)), fen.deserialize(position),
                 List.of(), status, Optional.empty(), CREATED, CREATED);
     }
 

@@ -2,7 +2,7 @@ package software.ulpgc.chess.application.usecases;
 
 import software.ulpgc.chess.application.UseCase;
 import software.ulpgc.chess.application.domain.rules.GamePlayer;
-import software.ulpgc.chess.application.events.GameEventPublisher;
+import software.ulpgc.chess.application.ports.events.EventPublisher;
 import software.ulpgc.chess.application.model.board.Color;
 import software.ulpgc.chess.application.model.board.Piece;
 import software.ulpgc.chess.application.model.event.GameFinished;
@@ -10,7 +10,7 @@ import software.ulpgc.chess.application.model.event.MoveMade;
 import software.ulpgc.chess.application.model.game.Game;
 import software.ulpgc.chess.application.model.game.PlayedMove;
 import software.ulpgc.chess.application.model.game.Player;
-import software.ulpgc.chess.application.ports.Clock;
+import software.ulpgc.chess.application.ports.system.Clock;
 import software.ulpgc.chess.application.ports.persistence.GameStore;
 import software.ulpgc.chess.application.ports.serializer.GameSerializer;
 import software.ulpgc.chess.application.usecases.input.GameIdReader;
@@ -29,9 +29,9 @@ public class UpdateGameUseCase implements UseCase {
     private final Clock clock;
     private final GameSerializer serializer;
     private final GamePlayer player;
-    private final GameEventPublisher events;
+    private final EventPublisher events;
 
-    public UpdateGameUseCase(GameStore store, GameLoader loader, Clock clock, GameSerializer serializer, GamePlayer player, GameEventPublisher events) {
+    public UpdateGameUseCase(GameStore store, GameLoader loader, Clock clock, GameSerializer serializer, GamePlayer player, EventPublisher events) {
         this.store = store;
         this.loader = loader;
         this.clock = clock;

@@ -2,7 +2,7 @@ package tests.eventsTest;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import software.ulpgc.chess.application.events.GameEventPublisher;
+import software.ulpgc.chess.infrastructure.adapters.events.GameEventPublisher;
 import software.ulpgc.chess.application.model.board.Color;
 import software.ulpgc.chess.application.model.event.GameCreated;
 import software.ulpgc.chess.application.model.event.GameEvent;

@@ -10,12 +10,12 @@ record Settings(int port, File dataDir, File lakeDir, Duration disconnectTimeout
                 Integer.parseInt(envOrDefault("PORT", "8080")),
                 new File(envOrDefault("DATA_DIR", "games")),
                 new File(envOrDefault("LAKE_DIR", "datalake")),
-                seconds("DISCONNECT_TIMEOUT", "180"),
-                seconds("MOVE_TIMEOUT", "180"));
+                seconds("DISCONNECT_TIMEOUT"),
+                seconds("MOVE_TIMEOUT"));
     }
 
-    private static Duration seconds(String name, String defaultValue) {
-        return Duration.ofSeconds(Long.parseLong(envOrDefault(name, defaultValue)));
+    private static Duration seconds(String name) {
+        return Duration.ofSeconds(Long.parseLong(envOrDefault(name, "180")));
     }
 
     private static String envOrDefault(String name, String defaultValue) {

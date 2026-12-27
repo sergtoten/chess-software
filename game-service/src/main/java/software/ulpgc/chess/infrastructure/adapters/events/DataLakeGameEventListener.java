@@ -2,7 +2,7 @@ package software.ulpgc.chess.infrastructure.adapters.events;
 
 import com.google.gson.Gson;
 import software.ulpgc.chess.application.model.event.*;
-import software.ulpgc.chess.application.ports.events.GameEventListener;
+import software.ulpgc.chess.application.ports.events.EventListener;
 import software.ulpgc.chess.infrastructure.adapters.dto.EventJson;
 
 import org.slf4j.Logger;
@@ -18,7 +18,7 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.UUID;
 
-public class DataLakeGameEventListener implements GameEventListener {
+public class DataLakeGameEventListener implements EventListener {
     private static final Logger LOG = LoggerFactory.getLogger(DataLakeGameEventListener.class);
 
     private final File root;

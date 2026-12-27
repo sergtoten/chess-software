@@ -204,7 +204,7 @@ flowchart LR
 
 | Capa | Paquete | Contenido |
 |---|---|---|
-| Modelo | `application.model.board`, `.position`, `.game`, `.event` | `Board`, `Square`, `Piece`, `Position`, `State`, `Move`, `Game`, `GameStatus`, `GameResult`, `Player`, `PlayedMove`, y los eventos `GameCreated`, `PlayerJoined`, `MoveMade` y `GameFinished` |
+| Modelo | `application.model.board`, `.position`, `.game`, `.event` | `Board`, `Square`, `Piece`, `Position`, `State`, `Move`, `Game`, `GameStatus`, `GameResult`, `Player`, `Seats`, `PlayedMove`, y los eventos `GameCreated`, `PlayerJoined`, `MoveMade` y `GameFinished` |
 | Servicios de dominio | `application.domain.service` | Reglas: `GameRules`, `MoveApplier`, `MoveGenerate`, `PawnMoveGenerate`, `CastlingMoveGenerator`, `EnPassantMoveGenerator`. Plazos: `DisconnectionPolicy`, `InactivityPolicy`, `GameExpiry`. `GamePlayer` |
 | Casos de uso | `application.usecases` | `CreateGameUseCase`, `JoinGameUseCase`, `RetrieveGameUseCase`, `UpdateGameUseCase`, `LegalMovesUseCase`, `ResignGameUseCase`, `ClaimDrawUseCase` |
 | Apoyo a los casos de uso | `application.usecases.input` y `.support` | Lectores y validación de la entrada (`GameIdReader`, `PlayerReader`, `MoveReader`, `RoomCodeReader`) y utilidades (`GameLoader`, `GameSaver`, `Failure`, `UseCaseOutput`) |
@@ -227,7 +227,8 @@ nunca de Javalin.
 | `GameSerializer`, `GameDeserializer` | `GameJsonSerializer`, `GameJsonDeserializer` | Convertir una `Game` a JSON y viceversa |
 | `PositionSerializer`, `BoardSerializer`, `StateSerializer` y sus deserializadores | `FenPositionSerializer`, `FenBoardSerializer`, `FenStateSerializer` y sus deserializadores | Notación FEN de la posición |
 | `MovesSerializer` | `MovesJsonSerializer` | Lista de movimientos legales en JSON |
-| `GameEventListener` | `LoggingGameEventListener`, `DataLakeGameEventListener` | Reaccionar a los eventos de una partida |
+| `EventPublisher` | `GameEventPublisher` | Avisar de lo que ha pasado en una partida |
+| `EventListener` | `LoggingGameEventListener`, `DataLakeGameEventListener` | Reaccionar a los eventos de una partida |
 | `Clock` | `SystemClock` | Hora actual |
 | `ColorPicker` | `RandomColorPicker` | Color del creador de la sala |
 | `CodeGenerator` | `RandomRoomCodeGenerator` | Código de sala |
@@ -245,8 +246,9 @@ los lectores de entrada, no en el modelo.
 
 ### Patrón Observer
 
-`GameEventPublisher` es el sujeto. Cada caso de uso, y `GameLoader` cuando una partida termina por desconexión o
-inactividad, publica un evento después de guardar. Los observadores implementan `GameEventListener`: uno escribe el
+`GameEventPublisher` es el sujeto e implementa el puerto `EventPublisher`, que es lo único que conocen los casos de
+uso. Cada caso de uso, y `GameLoader` cuando una partida termina por desconexión o
+inactividad, publica un evento después de guardar. Los observadores implementan `EventListener`: uno escribe el
 evento en el log y otro lo añade al data lake. 
 
 ### Sustituir un adaptador por un doble de prueba

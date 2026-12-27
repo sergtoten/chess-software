@@ -41,8 +41,7 @@ public class GameJsonDeserializer implements GameDeserializer {
         return new Game(
                 json.id(),
                 json.roomCode(),
-                player(json.white()),
-                player(json.black()),
+                new Seat(player(json.white()), player(json.black())),
                 positionDeserializer.deserialize(json.position()),
                 moves(json.moves()),
                 GameStatus.valueOf(json.status()),

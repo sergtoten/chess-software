@@ -1,4 +1,4 @@
-package software.ulpgc.chess.application.ports;
+package software.ulpgc.chess.application.ports.system;
 
 public interface CodeGenerator {
 

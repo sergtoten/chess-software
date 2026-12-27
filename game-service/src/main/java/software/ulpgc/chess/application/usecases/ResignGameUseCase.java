@@ -1,12 +1,12 @@
 package software.ulpgc.chess.application.usecases;
 
 import software.ulpgc.chess.application.UseCase;
-import software.ulpgc.chess.application.events.GameEventPublisher;
+import software.ulpgc.chess.application.ports.events.EventPublisher;
 import software.ulpgc.chess.application.model.board.Color;
 import software.ulpgc.chess.application.model.event.GameFinished;
 import software.ulpgc.chess.application.model.game.Game;
 import software.ulpgc.chess.application.model.game.Player;
-import software.ulpgc.chess.application.ports.Clock;
+import software.ulpgc.chess.application.ports.system.Clock;
 import software.ulpgc.chess.application.ports.persistence.GameStore;
 import software.ulpgc.chess.application.ports.serializer.GameSerializer;
 import software.ulpgc.chess.application.usecases.input.GameIdReader;
@@ -23,8 +23,8 @@ public class ResignGameUseCase implements UseCase {
     private final GameLoader loader;
     private final Clock clock;
     private final GameSerializer serializer;
-    private final GameEventPublisher events;
-    public ResignGameUseCase(GameStore store, GameLoader loader, Clock clock, GameSerializer serializer, GameEventPublisher events) {
+    private final EventPublisher events;
+    public ResignGameUseCase(GameStore store, GameLoader loader, Clock clock, GameSerializer serializer, EventPublisher events) {
         this.store = store;
         this.loader = loader;
         this.clock = clock;

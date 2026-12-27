@@ -277,8 +277,8 @@ Y quien quiera reaccionar se suscribe aparte.
 | Papel | Qué es | En el proyecto |
 |---|---|---|
 | **Evento** | El mensaje: *qué* ha pasado | `GameEvent` sellado: `GameCreated`, `PlayerJoined`, `MoveMade`, `GameFinished` |
-| **Sujeto / publicador** | Guarda la lista y avisa | `GameEventPublisher` |
-| **Observador / listener** | Quien recibe el aviso (interfaz) | `GameEventListener` con `void on(GameEvent event)` |
+| **Sujeto / publicador** | Guarda la lista y avisa | Puerto `EventPublisher`, adaptador `GameEventPublisher` |
+| **Observador / listener** | Quien recibe el aviso (interfaz) | `EventListener` con `void on(GameEvent event)` |
 | **Observadores concretos** | Quien reacciona de verdad | `LoggingGameEventListener`, `DataLakeGameEventListener` |
 
 ### 6.4 El código real, pieza a pieza
@@ -287,18 +287,23 @@ Y quien quiera reaccionar se suscribe aparte.
 sabe quién lo implementa.
 
 ```java
-public interface GameEventListener {
+public interface EventListener {
     void on(GameEvent event);
 }
 ```
 
-**2. El sujeto** (`application.events.GameEventPublisher`):
+**2. El sujeto.** El puerto `EventPublisher` (`application.ports.events`) solo tiene `publish`, que es lo que necesitan los
+casos de uso. Lo implementa `GameEventPublisher` (`infrastructure.adapters.events`), que además sabe suscribir:
 
 ```java
-public class GameEventPublisher {
-    private final List<GameEventListener> listeners = new CopyOnWriteArrayList<>();
+public interface EventPublisher {
+    void publish(GameEvent event);
+}
 
-    public void subscribe(GameEventListener listener) { listeners.add(listener); }
+public class GameEventPublisher implements EventPublisher {
+    private final List<EventListener> listeners = new CopyOnWriteArrayList<>();
+
+    public void subscribe(EventListener listener) { listeners.add(listener); }
 
     public void publish(GameEvent event) { listeners.forEach(listener -> listener.on(event)); }
 }
@@ -322,7 +327,7 @@ public sealed interface GameEvent permits GameCreated, PlayerJoined, MoveMade, G
 **4. Los observadores concretos** (`infrastructure.adapters.events`). Son **adaptadores** que implementan el puerto:
 
 ```java
-public class LoggingGameEventListener implements GameEventListener {
+public class LoggingGameEventListener implements EventListener {
     public void on(GameEvent event) { LOG.info("[event] {}", event); }
 }
 ```
@@ -333,7 +338,7 @@ public class LoggingGameEventListener implements GameEventListener {
 conoce a los observadores concretos:
 
 ```java
-static GameEventPublisher eventPublisher(File lakeDir) {
+static EventPublisher eventPublisher(File lakeDir) {
     GameEventPublisher events = new GameEventPublisher();
     events.subscribe(new LoggingGameEventListener());
     events.subscribe(new DataLakeGameEventListener(lakeDir));
@@ -375,8 +380,8 @@ El caso de uso no conoce a ninguno de los dos.
 
 1. **Abierto a extensión, cerrado a modificación.** Añadir un listener nuevo (p. ej. uno que empuje al navegador por SSE)
    es escribir una clase y una línea `subscribe` en `Assembly.eventPublisher`. Los casos de uso no se tocan.
-2. **Dependencias hacia dentro.** El puerto `GameEventListener` y el publicador están en `application`; los adaptadores
-   concretos, en `infrastructure`. El caso de uso nunca importa infraestructura.
+2. **Dependencias hacia dentro.** Los puertos `EventPublisher` y `EventListener` están en `application`; el publicador y los
+   listeners concretos, en `infrastructure`. El caso de uso nunca importa infraestructura.
 3. **Testeable.** En los tests se suscribe un `RecordingListener` que apunta lo que recibe y se comprueba
    (`GameEventsTest`, `GameEventPublisherTest`). Sirve además como evidencia de "sustituir un adaptador por un doble".
 4. **Es el punto de entrada de la analítica.** Todo el data lake nace de un listener: sin Observer, habría que meter la
@@ -385,7 +390,7 @@ El caso de uso no conoce a ninguno de los dos.
 ### 6.7 Observer frente a Listener: ¿es lo mismo?
 
 Para este proyecto, sí. **Observer** es el nombre del patrón de diseño (sujeto + observadores). **Listener** es el nombre
-que se le da en la práctica a la interfaz del observador (`GameEventListener`, `addEventListener` en JavaScript). Mismo
+que se le da en la práctica a la interfaz del observador (`EventListener`, `addEventListener` en JavaScript). Mismo
 mecanismo, distinto vocabulario. El profesor confirmó que la variante con un sujeto aparte (`GameEventPublisher`) y una
 `Game` inmutable le vale mientras se comporte como observable/listener.
 
@@ -486,8 +491,7 @@ automático en el repo).
 | `application.model` | solo del modelo |
 | `application.domain` (servicios) | modelo y domain |
 | `application.ports` | modelo y ports |
-| `application.events` | modelo, ports y events |
-| `application.usecases` | modelo, domain, ports, events, usecases y `UseCase` |
+| `application.usecases` | modelo, domain, ports, usecases y `UseCase` |
 | `infrastructure` | toda la aplicación |
 | `Main`, `Assembly`, `Settings` | todo (raíz de composición) |
 

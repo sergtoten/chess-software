@@ -1,12 +1,12 @@
 package tests.usecaseTest;
 
 import software.ulpgc.chess.application.model.event.GameEvent;
-import software.ulpgc.chess.application.ports.events.GameEventListener;
+import software.ulpgc.chess.application.ports.events.EventListener;
 
 import java.util.ArrayList;
 import java.util.List;
 
-class RecordingListener implements GameEventListener {
+class RecordingListener implements EventListener {
     private final List<GameEvent> events = new ArrayList<>();
 
     @Override

@@ -1,7 +1,7 @@
-package software.ulpgc.chess.infrastructure.adapters;
+package software.ulpgc.chess.infrastructure.adapters.system;
 
 import software.ulpgc.chess.application.model.board.Color;
-import software.ulpgc.chess.application.ports.ColorPicker;
+import software.ulpgc.chess.application.ports.system.ColorPicker;
 
 import java.util.concurrent.ThreadLocalRandom;
 

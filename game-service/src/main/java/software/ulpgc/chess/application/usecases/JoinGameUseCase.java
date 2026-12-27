@@ -5,12 +5,12 @@ import software.ulpgc.chess.application.usecases.input.RoomCodeReader;
 import software.ulpgc.chess.application.usecases.support.GameSaver;
 import software.ulpgc.chess.application.usecases.support.Failure;
 import software.ulpgc.chess.application.UseCase;
-import software.ulpgc.chess.application.events.GameEventPublisher;
+import software.ulpgc.chess.application.ports.events.EventPublisher;
 import software.ulpgc.chess.application.model.event.PlayerJoined;
 import software.ulpgc.chess.application.model.game.Game;
 import software.ulpgc.chess.application.model.game.GameStatus;
 import software.ulpgc.chess.application.model.game.Player;
-import software.ulpgc.chess.application.ports.Clock;
+import software.ulpgc.chess.application.ports.system.Clock;
 import software.ulpgc.chess.application.ports.deserializer.GameDeserializer;
 import software.ulpgc.chess.application.ports.persistence.GameStore;
 import software.ulpgc.chess.application.ports.persistence.RoomIndex;
@@ -25,9 +25,9 @@ public class JoinGameUseCase implements UseCase {
     private final RoomIndex index;
     private final GameDeserializer deserializer;
     private final GameSerializer serializer;
-    private final GameEventPublisher events;
+    private final EventPublisher events;
 
-    public JoinGameUseCase(GameStore store, Clock clock, RoomIndex index, GameDeserializer deserializer, GameSerializer serializer, GameEventPublisher events) {
+    public JoinGameUseCase(GameStore store, Clock clock, RoomIndex index, GameDeserializer deserializer, GameSerializer serializer, EventPublisher events) {
         this.store = store;
         this.clock = clock;
         this.index = index;

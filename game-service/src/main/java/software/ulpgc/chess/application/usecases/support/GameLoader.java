@@ -1,11 +1,11 @@
 package software.ulpgc.chess.application.usecases.support;
 
 import software.ulpgc.chess.application.domain.rules.GameExpiry;
-import software.ulpgc.chess.application.events.GameEventPublisher;
+import software.ulpgc.chess.application.ports.events.EventPublisher;
 import software.ulpgc.chess.application.model.board.Color;
 import software.ulpgc.chess.application.model.event.GameFinished;
 import software.ulpgc.chess.application.model.game.Game;
-import software.ulpgc.chess.application.ports.Clock;
+import software.ulpgc.chess.application.ports.system.Clock;
 import software.ulpgc.chess.application.ports.deserializer.GameDeserializer;
 import software.ulpgc.chess.application.ports.persistence.GameStore;
 import software.ulpgc.chess.application.ports.persistence.PresenceTracker;
@@ -22,10 +22,10 @@ public class GameLoader {
     private final PresenceTracker presence;
     private final GameExpiry expiry;
     private final Clock clock;
-    private final GameEventPublisher events;
+    private final EventPublisher events;
 
     public GameLoader(GameStore store, GameDeserializer deserializer, GameSerializer serializer,
-                      PresenceTracker presence, GameExpiry expiry, Clock clock, GameEventPublisher events) {
+                      PresenceTracker presence, GameExpiry expiry, Clock clock, EventPublisher events) {
         this.store = store;
         this.deserializer = deserializer;
         this.serializer = serializer;

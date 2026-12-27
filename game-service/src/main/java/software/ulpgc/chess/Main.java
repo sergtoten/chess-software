@@ -7,8 +7,8 @@ import software.ulpgc.chess.application.UseCase;
 import software.ulpgc.chess.application.domain.rules.GamePlayer;
 import software.ulpgc.chess.application.domain.rules.GameRules;
 import software.ulpgc.chess.application.domain.rules.MoveApplier;
-import software.ulpgc.chess.application.events.GameEventPublisher;
-import software.ulpgc.chess.application.ports.Clock;
+import software.ulpgc.chess.application.ports.events.EventPublisher;
+import software.ulpgc.chess.application.ports.system.Clock;
 import software.ulpgc.chess.application.ports.deserializer.GameDeserializer;
 import software.ulpgc.chess.application.ports.persistence.GameStore;
 import software.ulpgc.chess.application.ports.persistence.PresenceTracker;
@@ -23,9 +23,9 @@ import software.ulpgc.chess.application.usecases.RetrieveGameUseCase;
 import software.ulpgc.chess.application.usecases.UpdateGameUseCase;
 import software.ulpgc.chess.application.usecases.support.GameLoader;
 import software.ulpgc.chess.infrastructure.adapters.JavalinContextInput;
-import software.ulpgc.chess.infrastructure.adapters.RandomColorPicker;
-import software.ulpgc.chess.infrastructure.adapters.RandomRoomCodeGenerator;
-import software.ulpgc.chess.infrastructure.adapters.SystemClock;
+import software.ulpgc.chess.infrastructure.adapters.system.RandomColorPicker;
+import software.ulpgc.chess.infrastructure.adapters.system.RandomRoomCodeGenerator;
+import software.ulpgc.chess.infrastructure.adapters.system.SystemClock;
 import software.ulpgc.chess.infrastructure.adapters.persistence.FileGameStore;
 import software.ulpgc.chess.infrastructure.adapters.persistence.FilePresenceTracker;
 import software.ulpgc.chess.infrastructure.adapters.persistence.FileRoomIndex;
@@ -50,7 +50,7 @@ public class Main {
         GameRules rules = Assembly.gameRules();
         GamePlayer player = new GamePlayer(new MoveApplier(rules), rules);
 
-        GameEventPublisher events = Assembly.eventPublisher(settings.lakeDir());
+        EventPublisher events = Assembly.eventPublisher(settings.lakeDir());
 
         GameLoader loader = new GameLoader(store, deserializer, serializer, presence, Assembly.gameExpiry(settings), clock, events);
         UseCase retrieve = new RetrieveGameUseCase(loader, serializer);
@@ -61,6 +61,11 @@ public class Main {
         UseCase claimDraw = new ClaimDrawUseCase(store, loader, clock, serializer, events);
         UseCase legalMoves = new LegalMovesUseCase(loader, new MovesJsonSerializer(), rules);
 
+        routes(config, retrieve, update, create, join, resign, claimDraw, legalMoves);
+    }
+
+    private static void routes(JavalinConfig config, UseCase retrieve, UseCase update, UseCase create, UseCase join,
+                        UseCase resign, UseCase claimDraw, UseCase legalMoves) {
         config.routes.get("/", c -> execute(c, retrieve));
         config.routes.put("/", c -> execute(c, update));
         config.routes.post("/", c -> execute(c, create));

@@ -4,13 +4,13 @@ import software.ulpgc.chess.application.usecases.input.PlayerReader;
 import software.ulpgc.chess.application.usecases.support.GameSaver;
 import software.ulpgc.chess.application.usecases.support.Failure;
 import software.ulpgc.chess.application.UseCase;
-import software.ulpgc.chess.application.events.GameEventPublisher;
+import software.ulpgc.chess.application.ports.events.EventPublisher;
 import software.ulpgc.chess.application.model.event.GameCreated;
 import software.ulpgc.chess.application.model.game.Game;
 import software.ulpgc.chess.application.model.game.Player;
-import software.ulpgc.chess.application.ports.Clock;
-import software.ulpgc.chess.application.ports.CodeGenerator;
-import software.ulpgc.chess.application.ports.ColorPicker;
+import software.ulpgc.chess.application.ports.system.Clock;
+import software.ulpgc.chess.application.ports.system.CodeGenerator;
+import software.ulpgc.chess.application.ports.system.ColorPicker;
 import software.ulpgc.chess.application.ports.persistence.GameStore;
 import software.ulpgc.chess.application.ports.persistence.RoomIndex;
 import software.ulpgc.chess.application.ports.serializer.GameSerializer;
@@ -25,8 +25,8 @@ public class CreateGameUseCase implements UseCase {
     private final Clock clock;
     private final ColorPicker colorPicker;
     private final CodeGenerator codeGenerator;
-    private final GameEventPublisher events;
-    public CreateGameUseCase(GameStore store, RoomIndex index, GameSerializer serializer, Clock clock, ColorPicker colorPicker, CodeGenerator codeGenerator, GameEventPublisher events) {
+    private final EventPublisher events;
+    public CreateGameUseCase(GameStore store, RoomIndex index, GameSerializer serializer, Clock clock, ColorPicker colorPicker, CodeGenerator codeGenerator, EventPublisher events) {
         this.store = store;
         this.index = index;
         this.serializer = serializer;

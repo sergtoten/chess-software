@@ -13,7 +13,7 @@ import software.ulpgc.chess.application.domain.rules.GamePlayer;
 import software.ulpgc.chess.application.domain.rules.MoveApplier;
 import software.ulpgc.chess.application.domain.rules.MoveGenerate;
 import software.ulpgc.chess.application.domain.rules.PawnMoveGenerate;
-import software.ulpgc.chess.application.events.GameEventPublisher;
+import software.ulpgc.chess.infrastructure.adapters.events.GameEventPublisher;
 import software.ulpgc.chess.application.model.board.Color;
 import software.ulpgc.chess.application.model.board.Square;
 import software.ulpgc.chess.application.model.event.GameCreated;
@@ -27,7 +27,7 @@ import software.ulpgc.chess.application.model.game.GameStatus;
 import software.ulpgc.chess.application.model.game.PlayedMove;
 import software.ulpgc.chess.application.model.game.Player;
 import software.ulpgc.chess.application.model.position.Move;
-import software.ulpgc.chess.application.ports.Clock;
+import software.ulpgc.chess.application.ports.system.Clock;
 import software.ulpgc.chess.application.usecases.CreateGameUseCase;
 import software.ulpgc.chess.application.usecases.support.GameLoader;
 import software.ulpgc.chess.application.usecases.JoinGameUseCase;
@@ -182,7 +182,7 @@ class GameEventsTest {
     @DisplayName("El ahogado publica MoveMade con Stalemate y GameFinished en tablas")
     void stalematePublishesDraw() {
         Game ongoing = Game.start(ID, CODE, WHITE, Color.White, T0).join(BLACK, T0);
-        save(new Game(ID, CODE, ongoing.white(), ongoing.black(), fen.deserialize(STALEMATE_IN_ONE), List.of(),
+        save(new Game(ID, CODE, ongoing.seats(), fen.deserialize(STALEMATE_IN_ONE), List.of(),
                 GameStatus.Ongoing, Optional.empty(), T0, T0));
 
         move(WHITE, "c1c7");

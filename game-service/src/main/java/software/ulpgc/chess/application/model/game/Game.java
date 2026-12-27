@@ -11,8 +11,7 @@ import java.util.Optional;
 public record Game(
         String id,
         String roomCode,
-        Optional<Player> white,
-        Optional<Player> black,
+        Seat seats,
         Position position,
         List<PlayedMove> moves,
         GameStatus status,
@@ -25,14 +24,12 @@ public record Game(
     }
 
     public static Game start(String id, String roomCode, Player creator, Color creatorColor, Instant now) {
-        Optional<Player> white = seatFor(creatorColor, Color.White, creator);
-        Optional<Player> black = seatFor(creatorColor, Color.Black, creator);
-        return new Game(id, roomCode, white, black, Position.initial(), List.of(), GameStatus.Waiting, Optional.empty(), now, now);
+        return new Game(id, roomCode, Seat.of(creator, creatorColor), Position.initial(), List.of(),
+                GameStatus.Waiting, Optional.empty(), now, now);
     }
 
     public Game join(Player guest, Instant now) {
-        return new Game(id, roomCode, fillSeat(white, guest), fillSeat(black, guest),
-                position, moves, GameStatus.Ongoing, result, createdAt, now);
+        return new Game(id, roomCode, seats.join(guest), position, moves, GameStatus.Ongoing, result, createdAt, now);
     }
 
     public Game withMove(PlayedMove playedMove, Position nextPosition, GameStatus newStatus, Instant now) {
@@ -70,10 +67,16 @@ public record Game(
         return position.turn();
     }
 
+    public Optional<Player> white() {
+        return seats.white();
+    }
+
+    public Optional<Player> black() {
+        return seats.black();
+    }
+
     public Optional<Color> colorOf(String playerId) {
-        if (sits(white, playerId)) return Optional.of(Color.White);
-        if (sits(black, playerId)) return Optional.of(Color.Black);
-        return Optional.empty();
+        return seats.colorOf(playerId);
     }
 
     private Game finish(GameStatus endStatus, Color loser, Instant endedAt) {
@@ -82,18 +85,6 @@ public record Game(
 
     private Game with(Position newPosition, List<PlayedMove> newMoves, GameStatus newStatus,
                       Optional<GameResult> newResult, Instant newLastActivity) {
-        return new Game(id, roomCode, white, black, newPosition, newMoves, newStatus, newResult, createdAt, newLastActivity);
-    }
-
-    private static boolean sits(Optional<Player> seat, String playerId) {
-        return seat.map(player -> player.id().equals(playerId)).orElse(false);
-    }
-
-    private static Optional<Player> seatFor(Color creatorColor, Color seatColor, Player creator) {
-        return creatorColor == seatColor ? Optional.of(creator) : Optional.empty();
-    }
-
-    private static Optional<Player> fillSeat(Optional<Player> seat, Player guest) {
-        return seat.isEmpty() ? Optional.of(guest) : seat;
+        return new Game(id, roomCode, seats, newPosition, newMoves, newStatus, newResult, createdAt, newLastActivity);
     }
 }
