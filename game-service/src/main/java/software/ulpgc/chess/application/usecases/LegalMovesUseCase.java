@@ -4,19 +4,16 @@ import software.ulpgc.chess.application.UseCase;
 import software.ulpgc.chess.application.domain.rules.GameRules;
 import software.ulpgc.chess.application.model.board.Color;
 import software.ulpgc.chess.application.model.game.Game;
-import software.ulpgc.chess.application.model.game.Player;
 import software.ulpgc.chess.application.model.position.Move;
 import software.ulpgc.chess.application.model.position.Position;
 import software.ulpgc.chess.application.ports.serializer.MovesSerializer;
-import software.ulpgc.chess.application.usecases.input.GameIdReader;
-import software.ulpgc.chess.application.usecases.input.PlayerReader;
 import software.ulpgc.chess.application.usecases.support.GameLoader;
+import software.ulpgc.chess.application.usecases.support.GameRequest;
 import software.ulpgc.chess.application.usecases.support.Failure;
 import software.ulpgc.chess.application.usecases.support.UseCaseOutput;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.Optional;
 
 public class LegalMovesUseCase implements UseCase {
 
@@ -32,16 +29,16 @@ public class LegalMovesUseCase implements UseCase {
 
     @Override
     public Output execute(Input input) {
-        Optional<String> id = GameIdReader.from(input);
-        if (id.isEmpty()) return Failure.MALFORMED_ID.output();
-        Optional<Player> player = PlayerReader.from(input);
-        if (player.isEmpty()) return Failure.MALFORMED_PLAYER.output();
-        Optional<Game> loaded = loader.load(id.get(), Optional.of(player.get().id()));
-        if (loaded.isEmpty()) return Failure.GAME_NOT_FOUND.output();
-        Game game = loaded.get();
-        Optional<Color> color = game.colorOf(player.get().id());
-        if (color.isEmpty()) return Failure.NOT_A_PLAYER.output();
-        List<Move> moves = legalMovesFor(game, color.get());
+        return GameRequest.withGame(input, loader, this::legalMoves);
+    }
+
+    private Output legalMoves(Game game, String playerId) {
+        return game.colorOf(playerId)
+                .map(color -> movesOutput(legalMovesFor(game, color)))
+                .orElseGet(Failure.NOT_A_PLAYER::output);
+    }
+
+    private Output movesOutput(List<Move> moves) {
         return new UseCaseOutput(200, movesSerializer.serialize(moves).getBytes(StandardCharsets.UTF_8));
     }
 

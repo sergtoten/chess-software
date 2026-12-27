@@ -28,8 +28,12 @@ public class RetrieveGameUseCase implements UseCase {
         if (id.isEmpty()) return Failure.MALFORMED_ID.output();
         Optional<String> playerId = PlayerReader.from(input).map(Player::id);
         Optional<Game> game = loader.load(id.get(), playerId);
+        return output(game);
+    }
+
+    private Output output(Optional<Game> game) {
         return game.map(value -> new UseCaseOutput(200, serializer.serialize(value)
-                .getBytes(StandardCharsets.UTF_8)))
+                        .getBytes(StandardCharsets.UTF_8)))
                 .orElseGet(Failure.GAME_NOT_FOUND::output);
     }
 }

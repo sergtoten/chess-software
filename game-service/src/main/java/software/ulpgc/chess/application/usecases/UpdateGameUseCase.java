@@ -9,17 +9,16 @@ import software.ulpgc.chess.application.model.event.GameFinished;
 import software.ulpgc.chess.application.model.event.MoveMade;
 import software.ulpgc.chess.application.model.game.Game;
 import software.ulpgc.chess.application.model.game.PlayedMove;
-import software.ulpgc.chess.application.model.game.Player;
 import software.ulpgc.chess.application.ports.system.Clock;
 import software.ulpgc.chess.application.ports.persistence.GameStore;
 import software.ulpgc.chess.application.ports.serializer.GameSerializer;
-import software.ulpgc.chess.application.usecases.input.GameIdReader;
 import software.ulpgc.chess.application.usecases.input.MoveReader;
 import software.ulpgc.chess.application.usecases.input.MoveReader.MoveRequest;
-import software.ulpgc.chess.application.usecases.input.PlayerReader;
 import software.ulpgc.chess.application.usecases.support.GameLoader;
+import software.ulpgc.chess.application.usecases.support.GameRequest;
 import software.ulpgc.chess.application.usecases.support.GameSaver;
 import software.ulpgc.chess.application.usecases.support.Failure;
+
 import java.util.Optional;
 
 public class UpdateGameUseCase implements UseCase {
@@ -42,23 +41,16 @@ public class UpdateGameUseCase implements UseCase {
 
     @Override
     public Output execute(Input input) {
-        Optional<String> id = GameIdReader.from(input);
-        if (id.isEmpty()) return Failure.MALFORMED_ID.output();
-        Optional<Player> reader = PlayerReader.from(input);
-        if (reader.isEmpty()) return Failure.MALFORMED_PLAYER.output();
         Optional<MoveRequest> request = MoveReader.from(input);
         if (request.isEmpty()) return Failure.MALFORMED_MOVE.output();
-        String playerId = reader.get().id();
-        Optional<Game> loaded = loader.load(id.get(), Optional.of(playerId));
-        if (loaded.isEmpty()) return Failure.GAME_NOT_FOUND.output();
-        Game game = loaded.get();
-        if (!game.isInProgress()) return Failure.NOT_IN_PROGRESS.output();
-        Optional<Color> color = game.colorOf(playerId);
-        if (color.isEmpty()) return Failure.NOT_A_PLAYER.output();
-        Color mover = color.get();
+        return GameRequest.withGameInProgress(input, loader,
+                (game, mover) -> playAndRespond(game, mover, request.get()));
+    }
+
+    private Output playAndRespond(Game game, Color mover, MoveRequest request) {
         if (mover != game.turn()) return Failure.NOT_YOUR_TURN.output();
-        return player.play(game, playedMove(request.get(), mover), clock.now())
-                .map(next -> updatedAndRespond(next, playerId, mover))
+        return player.play(game, playedMove(request, mover), clock.now())
+                .map(next -> updatedAndRespond(next, mover))
                 .orElseGet(Failure.ILLEGAL_MOVE::output);
     }
 
@@ -67,9 +59,9 @@ public class UpdateGameUseCase implements UseCase {
         return new PlayedMove(request.move(), promotion);
     }
 
-    private Output updatedAndRespond(Game next, String playerId, Color mover) {
+    private Output updatedAndRespond(Game next, Color mover) {
         Output output = GameSaver.saveAndRespond(store, serializer, next);
-        events.publish(MoveMade.of(next, playerId, mover));
+        events.publish(MoveMade.of(next, mover));
         if (next.result().isPresent()) events.publish(GameFinished.of(next));
         return output;
     }

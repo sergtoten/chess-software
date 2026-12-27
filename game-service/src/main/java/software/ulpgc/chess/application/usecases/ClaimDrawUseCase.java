@@ -1,8 +1,7 @@
 package software.ulpgc.chess.application.usecases;
 
-import software.ulpgc.chess.application.usecases.input.GameIdReader;
-import software.ulpgc.chess.application.usecases.input.PlayerReader;
 import software.ulpgc.chess.application.usecases.support.GameLoader;
+import software.ulpgc.chess.application.usecases.support.GameRequest;
 import software.ulpgc.chess.application.usecases.support.GameSaver;
 import software.ulpgc.chess.application.usecases.support.Failure;
 import software.ulpgc.chess.application.UseCase;
@@ -10,12 +9,9 @@ import software.ulpgc.chess.application.ports.events.EventPublisher;
 import software.ulpgc.chess.application.model.board.Color;
 import software.ulpgc.chess.application.model.event.GameFinished;
 import software.ulpgc.chess.application.model.game.Game;
-import software.ulpgc.chess.application.model.game.Player;
 import software.ulpgc.chess.application.ports.system.Clock;
 import software.ulpgc.chess.application.ports.persistence.GameStore;
 import software.ulpgc.chess.application.ports.serializer.GameSerializer;
-
-import java.util.Optional;
 
 public class ClaimDrawUseCase implements UseCase {
 
@@ -35,17 +31,11 @@ public class ClaimDrawUseCase implements UseCase {
 
     @Override
     public Output execute(Input input) {
-        Optional<String> id = GameIdReader.from(input);
-        if (id.isEmpty()) return Failure.MALFORMED_ID.output();
-        Optional<Player> player = PlayerReader.from(input);
-        if (player.isEmpty()) return Failure.MALFORMED_PLAYER.output();
-        Optional<Game> loaded = loader.load(id.get(), Optional.of(player.get().id()));
-        if (loaded.isEmpty()) return Failure.GAME_NOT_FOUND.output();
-        Game game = loaded.get();
-        if (!game.isInProgress()) return Failure.NOT_IN_PROGRESS.output();
-        Optional<Color> color = game.colorOf(player.get().id());
-        if (color.isEmpty()) return Failure.NOT_A_PLAYER.output();
-        if (color.get() != game.turn()) return Failure.NOT_YOUR_TURN.output();
+        return GameRequest.withGameInProgress(input, loader, this::claimDraw);
+    }
+
+    private Output claimDraw(Game game, Color color) {
+        if (color != game.turn()) return Failure.NOT_YOUR_TURN.output();
         if (!game.canClaimDraw()) return Failure.FIFTY_MOVE_NOT_REACHED.output();
         return drawnAndRespond(game);
     }

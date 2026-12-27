@@ -5,17 +5,12 @@ import software.ulpgc.chess.application.ports.events.EventPublisher;
 import software.ulpgc.chess.application.model.board.Color;
 import software.ulpgc.chess.application.model.event.GameFinished;
 import software.ulpgc.chess.application.model.game.Game;
-import software.ulpgc.chess.application.model.game.Player;
 import software.ulpgc.chess.application.ports.system.Clock;
 import software.ulpgc.chess.application.ports.persistence.GameStore;
 import software.ulpgc.chess.application.ports.serializer.GameSerializer;
-import software.ulpgc.chess.application.usecases.input.GameIdReader;
-import software.ulpgc.chess.application.usecases.input.PlayerReader;
 import software.ulpgc.chess.application.usecases.support.GameLoader;
+import software.ulpgc.chess.application.usecases.support.GameRequest;
 import software.ulpgc.chess.application.usecases.support.GameSaver;
-import software.ulpgc.chess.application.usecases.support.Failure;
-
-import java.util.Optional;
 
 public class ResignGameUseCase implements UseCase {
 
@@ -34,17 +29,7 @@ public class ResignGameUseCase implements UseCase {
 
     @Override
     public Output execute(Input input) {
-        Optional<String> id = GameIdReader.from(input);
-        if (id.isEmpty()) return Failure.MALFORMED_ID.output();
-        Optional<Player> player = PlayerReader.from(input);
-        if (player.isEmpty()) return Failure.MALFORMED_PLAYER.output();
-        Optional<Game> loaded = loader.load(id.get(), Optional.of(player.get().id()));
-        if (loaded.isEmpty()) return Failure.GAME_NOT_FOUND.output();
-        Game game = loaded.get();
-        if (!game.isInProgress()) return Failure.NOT_IN_PROGRESS.output();
-        Optional<Color> color = game.colorOf(player.get().id());
-        return color.map(loser -> resignAndRespond(game, loser))
-                .orElseGet(Failure.NOT_A_PLAYER::output);
+        return GameRequest.withGameInProgress(input, loader, this::resignAndRespond);
     }
 
     private Output resignAndRespond(Game game, Color loser) {
