@@ -92,4 +92,4 @@ Puntos a tener en cuenta:
 - `.gitignore` para Java/IntelliJ; sin `target`, `out`, `build`, `bin`, `.class`, `.jar`, `.war`, `.zip`, `.exe`.
 - Sin rutas absolutas, credenciales ni bases de datos con datos personales.
 - Incluir `pom.xml`, `src`, `README.md`.
-- **No versionar** `docs/` ni `CLAUDE.md` (uso personal; ver 03-reglas-y-decisiones).
+- `docs/` y `CLAUDE.md` **se versionan** (lo pide el profesor, 26 dic; ver 03-reglas-y-decisiones).

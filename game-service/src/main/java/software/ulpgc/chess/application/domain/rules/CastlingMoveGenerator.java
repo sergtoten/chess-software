@@ -1,5 +1,6 @@
 package software.ulpgc.chess.application.domain.rules;
 
+import software.ulpgc.chess.application.domain.rules.support.CastlingSide;
 import software.ulpgc.chess.application.model.board.Board;
 import software.ulpgc.chess.application.model.board.Color;
 import software.ulpgc.chess.application.model.board.File;
@@ -15,27 +16,17 @@ import java.util.Set;
 
 public class CastlingMoveGenerator {
 
-    private record CastlingSide(CastlingRight whiteRight, CastlingRight blackRight,
-                                File rookFile, File targetFile, List<File> emptyFiles) {
-
-        CastlingRight rightOf(Color color) {
-            return color == Color.White ? whiteRight : blackRight;
-        }
-    }
-
-    private static final CastlingSide SHORT = new CastlingSide(
-            CastlingRight.WhiteShort, CastlingRight.BlackShort, File.H, File.G, List.of(File.F, File.G));
-    private static final CastlingSide LONG = new CastlingSide(
-            CastlingRight.WhiteLong, CastlingRight.BlackLong, File.A, File.C, List.of(File.B, File.C, File.D));
-    private static final List<CastlingSide> SIDES = List.of(SHORT, LONG);
-
     public List<Move> castlingMoves(Board board, Color turn, State state) {
         Rank rank = turn == Color.White ? Rank.R1 : Rank.R8;
         Square kingSquare = new Square(File.E, rank);
-        if (!isKingOf(board.pieceAt(kingSquare), turn)) return List.of();
-        return SIDES.stream()
-                .filter(side -> canCastle(board, turn, rank, state.castlings(), side))
-                .map(side -> new Move(kingSquare, new Square(side.targetFile(), rank)))
+        return !isKingOf(board.pieceAt(kingSquare), turn) ?
+                List.of() : availableMoves(board, turn, state, kingSquare);
+    }
+
+    private List<Move> availableMoves(Board board, Color turn, State state, Square kingSquare) {
+        return CastlingSide.SIDES.stream()
+                .filter(side -> canCastle(board, turn, kingSquare.rank(), state.castlings(), side))
+                .map(side -> new Move(kingSquare, new Square(side.targetFile(), kingSquare.rank())))
                 .toList();
     }
 

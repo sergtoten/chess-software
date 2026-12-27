@@ -7,7 +7,7 @@
 4. Revisar el código del usuario contra el enunciado y corregir errores.
 5. **Validar solo donde aporta seguridad**: casos de uso, servicios y adaptadores de entrada (datos que manda el usuario). Nada de validaciones defensivas en el modelo ni en código interno.
 6. El usuario prefiere escribir el código él mismo y que se le revise; pide que se escriba cuando se atasca. Cuando dice "no necesito código", dar solo guía.
-7. Los .md y `CLAUDE.md` son **solo para uso personal**: no se suben al repositorio público (excluir con `.git/info/exclude`).
+7. Los .md de `docs/` y `CLAUDE.md` **sí se suben** al repositorio (lo pide el profesor, 26 dic; antes eran solo de uso personal). El repo es público: sin contraseñas, correos ni rutas personales en ellos.
 8. **Tests: Claude puede escribirlos**, pero antes debe proponer la lista de casos al usuario para que descarte los que no vea necesarios.
 
 ## Arquitectura hexagonal (reglas)

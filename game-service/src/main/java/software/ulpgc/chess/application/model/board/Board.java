@@ -24,6 +24,7 @@ public record Board(Map<Square, Piece> pieces) {
         return new Board(Map.copyOf(newPieces));
     }
 
+    public Color pieceColor(Square square) {return pieceAt(square).color();}
     public Piece pieceAt(Square square) {
         return pieces.get(square);
     }

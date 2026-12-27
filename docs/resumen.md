@@ -1,6 +1,6 @@
 # Resumen: cómo funciona la analítica del data lake y el patrón Observer
 
-Documento de uso personal (en `docs/`, no se sube al repositorio). Recoge lo que se explicó el 11 dic sobre
+Documento de estudio (en `docs/`, se sube al repositorio). Recoge lo que se explicó el 11 dic sobre
 `analytics-service` y, al final, una sección detallada del patrón Observer/Listener tal y como está en el proyecto.
 
 ---
@@ -538,6 +538,6 @@ y `main.js`. La UI no importa ningún adaptador: recibe todo por el constructor 
 3. Refactor de `analytics-service` (`MySqlAnalyticsStore` y sus tablas) y de `game-service` (`Main`, `Settings`,
    `Assembly`, `Game`, `GameResult`, `Position`).
 
-Antes de commitear: `docs/` y `CLAUDE.md` no se añaden (están en `.git/info/exclude`). Ojo con `git add -A`: las clases
+Antes de commitear: `docs/` y `CLAUDE.md` también se añaden (lo pide el profesor). Ojo con `git add -A`: las clases
 nuevas están sin trackear y los 3 ficheros de eventos de `analytics-service` (`GameFinished`, `LakeEvent`, `MoveMade`)
 traían cambios anteriores al refactor.

@@ -1,8 +1,10 @@
 package software.ulpgc.chess.application.model.board;
 
 import java.util.Arrays;
+import java.util.Optional;
 
 public record Square(File file, Rank rank) {
+
     public static Square at(String square) {
         return new Square(fileIn(square), rankIn(square));
     }
@@ -12,10 +14,11 @@ public record Square(File file, Rank rank) {
     }
 
     public String name() { return "" + file.symbol() + rank.symbol(); }
-
     public static boolean isInside(int file, int rank) {
         return (file >= 0 && file < 8) && (rank >= 0 && rank < 8);
     }
+    public Optional<File> fileShift(int delta) {return file.shift(delta);}
+    public Optional<Rank> rankShift(int delta) {return rank.shift(delta);}
 
     private static Rank rankIn(String square) {
         return rankIn(square.charAt(1));

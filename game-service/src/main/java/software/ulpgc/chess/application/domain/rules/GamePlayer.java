@@ -1,6 +1,6 @@
 package software.ulpgc.chess.application.domain.rules;
 
-import software.ulpgc.chess.application.domain.IllegalMoveException;
+import software.ulpgc.chess.application.domain.rules.exception.GameRuleViolation;
 import software.ulpgc.chess.application.model.game.Game;
 import software.ulpgc.chess.application.model.game.GameStatus;
 import software.ulpgc.chess.application.model.game.PlayedMove;
@@ -27,7 +27,7 @@ public class GamePlayer {
     private Optional<Position> nextPosition(Position position, PlayedMove played) {
         try {
             return Optional.of(applier.applyMove(position, played.move(), played.promotion()));
-        } catch (IllegalMoveException e) {
+        } catch (GameRuleViolation e) {
             return Optional.empty();
         }
     }

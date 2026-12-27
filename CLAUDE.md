@@ -13,7 +13,7 @@ Estoy integrando el esqueleto del profesor (UseCase, GameStore, FileGameStore, J
 `mvn` no está en el PATH y el `java` del PATH es el 26; el pom exige 27.
 ```bash
 export JAVA_HOME="$HOME/.jdks/openjdk-27.0.1.0.3"
-MVN="/c/Users/casba/AppData/Local/Programs/IntelliJ IDEA/plugins/maven-plugin/lib/maven3/bin/mvn"
+MVN="$LOCALAPPDATA/Programs/IntelliJ IDEA/plugins/maven-plugin/lib/maven3/bin/mvn"
 "$MVN" -B -f game-service/pom.xml test        # compilar + tests de game-service
 "$MVN" -B -f game-service/pom.xml compile     # solo compilar
 "$MVN" -B -f login-store/pom.xml compile      # otro módulo: cambiar la ruta del -f
@@ -56,8 +56,9 @@ Tests: `game-service/src/test/java/tests/` (JUnit Jupiter + AssertJ, basados en 
 - Los símbolos FEN viven solo en los adaptadores.
 
 ## Privacidad del repositorio
-`docs/` y `CLAUDE.md` son de uso personal: **nunca** añadirlos a git ni a commits
-(el repo `chess-software` es público).
+`docs/` y `CLAUDE.md` **sí se suben** al repo (el profesor lo pide, 26 dic 2026).
+Como `chess-software` es público, no escribir en ellos contraseñas, correos,
+rutas personales ni otros datos privados.
 
 ## Al terminar una tarea
 1. Actualizar `docs/01-estado.md` (sección "Detectado…" y "Pendiente").

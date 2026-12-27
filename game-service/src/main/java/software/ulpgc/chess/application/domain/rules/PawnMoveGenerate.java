@@ -7,9 +7,9 @@ import software.ulpgc.chess.application.model.board.Rank;
 import software.ulpgc.chess.application.model.board.Square;
 import software.ulpgc.chess.application.model.position.Move;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 public class PawnMoveGenerate {
@@ -26,17 +26,14 @@ public class PawnMoveGenerate {
     }
 
     private List<Move> advances(Board board, Square source, int direction, Rank startRank) {
-        List<Move> moves = new ArrayList<>();
-        int file = source.file().ordinal();
         int maxSteps = source.rank() == startRank ? 2 : 1;
-        for (int step = 1; step <= maxSteps; step++) {
-            int rank = source.rank().ordinal() + step * direction;
-            if (!Square.isInside(file, rank)) break;
-            Square target = Square.at(file, rank);
-            if (board.pieceAt(target) != null) break;
-            moves.add(new Move(source, target));
-        }
-        return moves;
+        return IntStream.rangeClosed(1, maxSteps)
+                .mapToObj(step -> source.rankShift(step * direction))
+                .flatMap(Optional::stream)
+                .map(rank -> new Square(source.file(), rank))
+                .takeWhile(target -> board.pieceAt(target) == null)
+                .map(target -> new Move(source, target))
+                .toList();
     }
 
     private List<Move> captures(Board board, Square source, Color color, int direction) {
@@ -49,8 +46,8 @@ public class PawnMoveGenerate {
     }
 
     private Optional<Square> diagonal(Square source, int side, int direction) {
-        return source.file().shift(side)
-                .flatMap(file -> source.rank().shift(direction).map(rank -> new Square(file, rank)));
+        return source.fileShift(side)
+                .flatMap(file -> source.rankShift(direction).map(rank -> new Square(file, rank)));
     }
 
     private boolean isEnemyOf(Piece piece, Color color) {

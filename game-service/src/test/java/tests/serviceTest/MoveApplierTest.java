@@ -39,7 +39,7 @@ class MoveApplierTest {
     }
 
     private String apply(String fen, String from, String to) {
-        Position result = applier.applyMove(deserializer.deserialize(fen), new Move(Square.at(from), Square.at(to)));
+        Position result = applier.applyMove(deserializer.deserialize(fen), new Move(Square.at(from), Square.at(to)), Optional.empty());
         return serializer.serialize(result);
     }
 
@@ -61,7 +61,7 @@ class MoveApplierTest {
     @DisplayName("Aplicar un movimiento no modifica la posición original")
     void applyingAMoveDoesNotModifyTheOriginalPosition() {
         Position original = deserializer.deserialize(INITIAL);
-        applier.applyMove(original, new Move(Square.at("e2"), Square.at("e4")));
+        applier.applyMove(original, new Move(Square.at("e2"), Square.at("e4")), Optional.empty());
         assertThat(serializer.serialize(original)).isEqualTo(INITIAL);
     }
 

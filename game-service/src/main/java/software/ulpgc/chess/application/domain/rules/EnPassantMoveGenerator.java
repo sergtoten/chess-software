@@ -21,17 +21,23 @@ public class EnPassantMoveGenerator {
 
     private List<Move> movesTo(Board board, Color turn, Square target) {
         Rank pawnRank = turn == Color.White ? Rank.R5 : Rank.R4;
-        if (!isPawnOf(board.pieceAt(new Square(target.file(), pawnRank)), turn.oppositeColor())) return List.of();
+        return hasPawn(board, new Square(target.file(), pawnRank), turn.oppositeColor())
+                ? capturesTo(board, turn, target, pawnRank)
+                : List.of();
+    }
+
+    private List<Move> capturesTo(Board board, Color turn, Square target, Rank pawnRank) {
         return CAPTURE_SIDES.stream()
-                .map(side -> target.file().shift(side))
+                .map(target::fileShift)
                 .flatMap(Optional::stream)
                 .map(file -> new Square(file, pawnRank))
-                .filter(from -> isPawnOf(board.pieceAt(from), turn))
+                .filter(from -> hasPawn(board, from, turn))
                 .map(from -> new Move(from, target))
                 .toList();
     }
 
-    private boolean isPawnOf(Piece piece, Color color) {
+    private boolean hasPawn(Board board, Square square, Color color) {
+        Piece piece = board.pieceAt(square);
         return piece != null && piece.isPawn() && piece.color() == color;
     }
 }

@@ -16,14 +16,15 @@ public class DisconnectionPolicy {
     }
 
     public Optional<Game> check(Game game, Optional<Instant> whiteSeen, Optional<Instant> blackSeen, Instant now) {
-        if (!game.isInProgress()) return Optional.empty();
+        return !game.isInProgress() ? Optional.empty() : abandon(game, whiteSeen, blackSeen, now);
+    }
+
+    private Optional<Game> abandon(Game game, Optional<Instant> whiteSeen, Optional<Instant> blackSeen, Instant now) {
         Instant white = whiteSeen.orElse(game.lastActivity());
         Instant black = blackSeen.orElse(game.lastActivity());
         Color loser = loserOf(white, black, game.turn());
         Instant lastSeen = loser == Color.White ? white : black;
-        if (!isExpired(lastSeen, now)) return Optional.empty();
-        Instant deadline = lastSeen.plus(limit);
-        return Optional.of(game.abandon(loser, deadline));
+        return isExpired(lastSeen, now) ? Optional.of(game.abandon(loser, lastSeen.plus(limit))) : Optional.empty();
     }
 
     private Color loserOf(Instant white, Instant black, Color turn) {

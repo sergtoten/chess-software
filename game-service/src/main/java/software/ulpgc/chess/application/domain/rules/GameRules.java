@@ -57,8 +57,8 @@ public class GameRules {
     }
 
     private Square passingSquare(Move move) {
-        File passing = move.to().file() == File.G ? File.F : File.D;
-        return new Square(passing, move.from().rank());
+        File passing = move.toFile() == File.G ? File.F : File.D;
+        return new Square(passing, move.fromRank());
     }
 
     private boolean isKingSafe(Board board, Color color) {

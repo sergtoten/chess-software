@@ -2,7 +2,7 @@ package tests.serviceTest;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import software.ulpgc.chess.application.domain.IllegalMoveException;
+import software.ulpgc.chess.application.domain.rules.exception.GameRuleViolation;
 import software.ulpgc.chess.application.domain.rules.CastlingMoveGenerator;
 import software.ulpgc.chess.application.domain.rules.EnPassantMoveGenerator;
 import software.ulpgc.chess.application.domain.rules.GameRules;
@@ -20,6 +20,7 @@ import software.ulpgc.chess.infrastructure.adapters.serializer.FenPositionSerial
 import software.ulpgc.chess.infrastructure.adapters.serializer.FenStateSerializer;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -42,7 +43,7 @@ class EnPassantTest {
 
     private Position play(String fen, String... moves) {
         Position position = deserializer.deserialize(fen);
-        for (String uci : moves) position = applier.applyMove(position, move(uci.substring(0, 2), uci.substring(2, 4)));
+        for (String uci : moves) position = applier.applyMove(position, move(uci.substring(0, 2), uci.substring(2, 4)), Optional.empty());
         return position;
     }
 
@@ -92,7 +93,7 @@ class EnPassantTest {
     void captureIsNotLegalOneMoveLater() {
         Position later = play(WHITE_CAN_CAPTURE, "g1f3", "b8c6");
 
-        assertThatThrownBy(() -> applier.applyMove(later, move("e5", "f6"))).isInstanceOf(IllegalMoveException.class);
+        assertThatThrownBy(() -> applier.applyMove(later, move("e5", "f6"), Optional.empty())).isInstanceOf(GameRuleViolation.class);
     }
 
     @Test
