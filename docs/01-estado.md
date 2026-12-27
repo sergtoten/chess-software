@@ -158,6 +158,9 @@
 - **`start.ps1` reinicia `frontend`:** función `Restart-Proxy` tras arrancar los contenedores, para evitar el 502 de nginx cuando un servicio cambia de dirección. Probado provocando el 502 antes. README actualizado.
 - README: fila "Servicios de dominio" actualizada a `application.domain.rules` con las clases del refactor.
 
+### Confirmado el 27 dic (casos de uso de `login-service`)
+- **Casos de uso de `login-service` como en `game-service`:** `usecases.support` con `Failure` (los 4 errores con su código y mensaje) y `UseCaseOutput` (ahora `public`); `usecases.input` con `TokenReader`, que usan `Logout` y `VerifySession`. Sin equivalente a `GameRequest`, porque solo comparten la lectura del token. `Login` dividido en `authenticate`, `startSession` e `isTooLong`; sigue verificando la contraseña aunque el usuario no exista. Mismas respuestas; 32 tests en verde. Probado con Docker antes de dividir `Login`; la división, solo con los tests.
+
 ## Detectado en el código, pendiente de tu confirmación
 ### Notas del 27 dic
 - **Decidido por el usuario:** `Game` se queda como está (con `Seat`, sin más clases auxiliares).

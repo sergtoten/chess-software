@@ -8,6 +8,8 @@ import software.ulpgc.chess.application.ports.persistence.SessionStore;
 import software.ulpgc.chess.application.ports.security.PasswordVerifier;
 import software.ulpgc.chess.application.ports.security.TokenGenerator;
 import software.ulpgc.chess.application.ports.system.Clock;
+import software.ulpgc.chess.application.usecases.support.Failure;
+import software.ulpgc.chess.application.usecases.support.UseCaseOutput;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Optional;
@@ -17,7 +19,6 @@ public class LoginUseCase implements UseCase {
     static final String USERNAME = "username";
     static final String PASSWORD = "password";
     static final int MAX_PASSWORD_BYTES = 72;
-    static final String INVALID_CREDENTIALS = "invalid username or password";
     private static final String DUMMY_HASH = "$2a$12$/B40tqf7jjRHWOphaw.Yee.Omf.JY.FKZ8MBPH1qmhoStZ3Hyp.n6";
 
     private final CredentialStore credentialStore;
@@ -39,15 +40,16 @@ public class LoginUseCase implements UseCase {
     public Output execute(Input input) {
         String username = input.get(USERNAME);
         String password = input.get(PASSWORD);
-        if (isBlank(username) || isBlank(password)) return UseCaseOutput.error(400, "missing username or password");
-        if (password.getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) return invalid();
+        if (isBlank(username) || isBlank(password)) return Failure.MISSING_CREDENTIALS.output();
+        if (isTooLong(password)) return Failure.INVALID_CREDENTIALS.output();
+        return authenticate(username, password)
+                .map(this::startSession)
+                .orElseGet(Failure.INVALID_CREDENTIALS::output);
+    }
 
+    private Optional<StoredCredentials> authenticate(String username, String password) {
         Optional<StoredCredentials> stored = credentialStore.findByUsername(username);
-        boolean matches = passwordMatches(password, stored);
-        if (stored.isEmpty() || !matches) return invalid();
-
-        Session session = Session.start(tokenGenerator.generate(), stored.get().userId(), clock.now());
-        return saveAndRespond(session);
+        return passwordMatches(password, stored) ? stored : Optional.empty();
     }
 
     private boolean passwordMatches(String password, Optional<StoredCredentials> stored) {
@@ -55,12 +57,16 @@ public class LoginUseCase implements UseCase {
         return passwordVerifier.matches(password, hash);
     }
 
-    private static boolean isBlank(String value) {
-        return value == null || value.isBlank();
+    private Output startSession(StoredCredentials credentials) {
+        return saveAndRespond(Session.start(tokenGenerator.generate(), credentials.userId(), clock.now()));
     }
 
-    private Output invalid() {
-        return UseCaseOutput.error(401, INVALID_CREDENTIALS);
+    private static boolean isTooLong(String password) {
+        return password.getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES;
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.isBlank();
     }
 
     private Output saveAndRespond(Session session) {
