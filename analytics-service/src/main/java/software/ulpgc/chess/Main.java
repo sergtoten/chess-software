@@ -10,7 +10,7 @@ import software.ulpgc.chess.application.ports.MartSerializer;
 import software.ulpgc.chess.application.ports.UserDirectory;
 import software.ulpgc.chess.application.usecases.GetHistoryUseCase;
 import software.ulpgc.chess.application.usecases.GetStatsUseCase;
-import software.ulpgc.chess.application.usecases.MartProjector;
+import software.ulpgc.chess.application.usecases.support.MartProjector;
 import software.ulpgc.chess.infrastructure.adapters.JavalinPlayerInput;
 import software.ulpgc.chess.infrastructure.adapters.lake.FileEventLog;
 import software.ulpgc.chess.infrastructure.adapters.persistence.MySqlAnalyticsStore;

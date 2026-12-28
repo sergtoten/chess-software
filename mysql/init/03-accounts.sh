@@ -10,4 +10,8 @@ CREATE USER 'login'@'%' IDENTIFIED BY '${LOGIN_DB_PASSWORD}';
 GRANT SELECT ON ${MYSQL_DATABASE}.users       TO 'login'@'%';
 GRANT SELECT ON ${MYSQL_DATABASE}.credentials TO 'login'@'%';
 GRANT SELECT, INSERT, DELETE ON ${MYSQL_DATABASE}.sessions TO 'login'@'%';
+
+CREATE USER 'analytics'@'%' IDENTIFIED BY '${ANALYTICS_DB_PASSWORD}';
+GRANT SELECT, INSERT, UPDATE, DELETE ON analytics.* TO 'analytics'@'%';
+GRANT SELECT (id, username) ON ${MYSQL_DATABASE}.users TO 'analytics'@'%';
 SQL

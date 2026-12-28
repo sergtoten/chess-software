@@ -1,4 +1,4 @@
-package software.ulpgc.chess.application.usecases;
+package software.ulpgc.chess.application.usecases.support;
 
 import software.ulpgc.chess.application.domain.rules.MartProjection;
 import software.ulpgc.chess.application.model.GameRecord;

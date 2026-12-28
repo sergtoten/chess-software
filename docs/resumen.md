@@ -198,17 +198,14 @@ alfabético, y ejecuta cada fichero según su extensión:
 
 | Fichero | Tipo | Por qué |
 |---|---|---|
-| `01-schema.sql` | `.sql` (cliente `mysql` como root) | Esquema fijo, sin secretos |
-| `02-users.sh`, `03-analytics.sh` | `.sh` (shell) | Necesitan leer contraseñas del `.env` (`REGISTER_DB_PASSWORD`, `ANALYTICS_DB_PASSWORD`); un `.sql` no puede leer variables de entorno |
+| `01-auth-schema.sql`, `02-analytics-schema.sql` | `.sql` (cliente `mysql` como root) | Estructura fija de cada base, sin secretos |
+| `03-accounts.sh` | `.sh` (shell) | Cuentas y permisos: necesita leer contraseñas del `.env` (`REGISTER_DB_PASSWORD`, `LOGIN_DB_PASSWORD`, `ANALYTICS_DB_PASSWORD`); un `.sql` no puede leer variables de entorno |
 
 Recordatorios:
 
 - Cada contraseña debe estar también en el `environment` de `mysql-db`; si no, la cuenta se crea con contraseña vacía.
-- Para aplicar un script nuevo a una BD ya creada: `docker compose down -v` (pierde datos) o ejecutarlo a mano:
-
-```powershell
-$env:MSYS_NO_PATHCONV=1; docker compose exec -T mysql-db bash /docker-entrypoint-initdb.d/03-analytics.sh
-```
+- Para aplicar un cambio a una BD ya creada: `docker compose down -v` (pierde datos) o ejecutar a mano solo las
+  sentencias nuevas. `03-accounts.sh` no se puede repetir sobre una BD existente: `CREATE USER` falla si la cuenta ya existe.
 
 - Los `.sh` deben guardarse con finales de línea **LF** (`*.sh eol=lf` en `.gitattributes`); con CRLF falla con `\r: command not found`.
 

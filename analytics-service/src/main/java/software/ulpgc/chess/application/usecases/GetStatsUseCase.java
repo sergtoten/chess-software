@@ -4,6 +4,9 @@ import software.ulpgc.chess.application.UseCase;
 import software.ulpgc.chess.application.model.PlayerStats;
 import software.ulpgc.chess.application.ports.AnalyticsStore;
 import software.ulpgc.chess.application.ports.MartSerializer;
+import software.ulpgc.chess.application.usecases.input.PlayerIdReader;
+import software.ulpgc.chess.application.usecases.support.MartProjector;
+import software.ulpgc.chess.application.usecases.support.UseCaseOutput;
 
 import java.util.Optional;
 

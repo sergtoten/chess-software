@@ -8,7 +8,7 @@ import software.ulpgc.chess.application.UseCase;
 import software.ulpgc.chess.application.domain.rules.MartProjection;
 import software.ulpgc.chess.application.model.Color;
 import software.ulpgc.chess.application.usecases.GetHistoryUseCase;
-import software.ulpgc.chess.application.usecases.MartProjector;
+import software.ulpgc.chess.application.usecases.support.MartProjector;
 import software.ulpgc.chess.infrastructure.adapters.serializer.MartJsonSerializer;
 
 import java.nio.charset.StandardCharsets;

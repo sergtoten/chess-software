@@ -1,8 +1,3 @@
-#!/bin/bash
-
-set -e
-
-mysql --user=root --password="$MYSQL_ROOT_PASSWORD" <<SQL
 CREATE DATABASE IF NOT EXISTS analytics;
 USE analytics;
 
@@ -34,8 +29,3 @@ CREATE TABLE IF NOT EXISTS player_stats (
     losses    INT      NOT NULL,
     draws     INT      NOT NULL
 );
-
-CREATE USER IF NOT EXISTS 'analytics'@'%' IDENTIFIED BY '${ANALYTICS_DB_PASSWORD}';
-GRANT SELECT, INSERT, UPDATE, DELETE ON analytics.* TO 'analytics'@'%';
-GRANT SELECT (id, username) ON ${MYSQL_DATABASE}.users TO 'analytics'@'%';
-SQL

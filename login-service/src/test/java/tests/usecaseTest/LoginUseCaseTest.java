@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import software.ulpgc.chess.application.UseCase;
 import software.ulpgc.chess.application.model.Session;
 import software.ulpgc.chess.application.usecases.LoginUseCase;
+import software.ulpgc.chess.application.usecases.support.Authenticator;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -28,7 +29,7 @@ class LoginUseCaseTest {
     private final CountingPasswordVerifier verifier = new CountingPasswordVerifier();
     private final AtomicInteger tokens = new AtomicInteger();
     private final LoginUseCase useCase = new LoginUseCase(
-            credentials, verifier, () -> "token-" + tokens.incrementAndGet(), sessions, () -> NOW);
+            new Authenticator(credentials, verifier), () -> "token-" + tokens.incrementAndGet(), sessions, () -> NOW);
 
     @BeforeEach
     void registerAna() {

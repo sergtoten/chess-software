@@ -68,6 +68,15 @@ public class FileEventLogTest {
     }
 
     @Test
+    public void aMalformedDateIsSkippedAndTheRestIsRead() throws IOException {
+        write("2026-12-07.jsonl",
+                createdLine("e1", "g1").replace("2026-12-07T10:00:00Z", "yesterday"),
+                moveLine("e2", "g1"));
+
+        assertThat(eventIds()).containsExactly("e2");
+    }
+
+    @Test
     public void anUnknownEventTypeIsSkipped() throws IOException {
         write("2026-12-07.jsonl",
                 createdLine("e1", "g1"),

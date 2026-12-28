@@ -159,7 +159,19 @@
 - README: fila "Servicios de dominio" actualizada a `application.domain.rules` con las clases del refactor.
 
 ### Confirmado el 27 dic (casos de uso de `login-service`)
-- **Casos de uso de `login-service` como en `game-service`:** `usecases.support` con `Failure` (los 4 errores con su código y mensaje) y `UseCaseOutput` (ahora `public`); `usecases.input` con `TokenReader`, que usan `Logout` y `VerifySession`. Sin equivalente a `GameRequest`, porque solo comparten la lectura del token. `Login` dividido en `authenticate`, `startSession` e `isTooLong`; sigue verificando la contraseña aunque el usuario no exista. Mismas respuestas; 32 tests en verde. Probado con Docker antes de dividir `Login`; la división, solo con los tests.
+- **Casos de uso de `login-service` como en `game-service`:** `usecases.support` con `Failure` (los 4 errores con su código y mensaje) y `UseCaseOutput` (ahora `public`); `usecases.input` con `TokenReader`, que usan `Logout` y `VerifySession`. Sin equivalente a `GameRequest`, porque solo comparten la lectura del token. `Login` dividido en `authenticate`, `startSession` e `isTooLong`; sigue verificando la contraseña aunque el usuario no exista. Mismas respuestas; 32 tests en verde. Probado con Docker.
+- **`Authenticator` en `login-service`:** clase en `usecases.support` que comprueba usuario y contraseña (límite de 72 bytes y hash falso si el usuario no existe). `LoginUseCase` pasa de 5 a 4 dependencias y solo coordina. Lo crea `Main`. Mismas respuestas; 32 tests en verde y probado con Docker.
+
+### Confirmado el 28 dic (scripts de MySQL, sin commitear)
+- `mysql/init/` reorganizado: `01-auth-schema.sql` y `02-analytics-schema.sql` (estructura) y `03-accounts.sh` (las tres cuentas y sus permisos). Sustituyen a `01-schema.sql`, `02-users.sh` y `03-analytics.sh`; las notas antiguas usan esos nombres.
+- Probado en dos MySQL temporales con el volumen vacío (scripts antiguos y nuevos): tablas y permisos idénticos, y las cuentas solo pueden hacer lo suyo. La BD real no se ha tocado. README y `docs/` actualizados.
+
+### Confirmado el 28 dic (`EventJsonMapper` en `analytics-service`, sin commitear)
+- `EventJsonMapper.toEvent(EventJson)` estático, inverso del de `game-service`; `FileEventLog` se queda con los ficheros, Gson y el log. Un tipo desconocido lanza `IllegalArgumentException` y la línea se salta como antes. Sin probar con Docker.
+- **Corregido (28 dic):** una línea del lago con `occurredAt` mal formado daba 500 en `/history` y `/stats`; `FileEventLog.parse` captura ahora `DateTimeException` y se la salta. Test nuevo en `FileEventLogTest`; **23 tests de `analytics-service` en verde**.
+
+### Confirmado el 28 dic (paquetes de `usecases` en `analytics-service`, sin commitear)
+- Como en `game-service`: `MartProjector` y `UseCaseOutput` pasan a `usecases.support` y `PlayerIdReader` a `usecases.input` (ahora `public`). Mismo comportamiento; **23 tests en verde** compilando desde cero; sin probar con Docker.
 
 ## Detectado en el código, pendiente de tu confirmación
 ### Notas del 27 dic

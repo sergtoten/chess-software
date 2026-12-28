@@ -66,8 +66,9 @@ chess-software/
 ├── .env                      # valores reales, en el .gitignore
 ├── mysql/
 │   └── init/                 # se monta en /docker-entrypoint-initdb.d (solo se ejecuta con el volumen vacío)
-│       ├── 01-schema.sql     # tablas users y credentials
-│       └── 02-grants.sql     # usuarios login/register y sus GRANT
+│       ├── 01-auth-schema.sql       # tablas users, credentials y sessions
+│       ├── 02-analytics-schema.sql  # base analytics y sus tablas
+│       └── 03-accounts.sh           # cuentas register/login/analytics y sus GRANT
 ├── game-service/   (pom.xml, Dockerfile, src/)
 ├── login-service/  (pom.xml, Dockerfile, src/)
 ├── register-service/ (pom.xml, Dockerfile, src/)

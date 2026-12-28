@@ -127,9 +127,9 @@ chess-software/
 ├── docker-compose.yaml         Define todos los contenedores, la red y los volúmenes
 ├── .env.example                Variables de ejemplo (el .env real no se versiona)
 ├── mysql/init/                 Scripts que crean las bases de datos y las cuentas de MySQL
-│   ├── 01-schema.sql           Tablas users, credentials y sessions
-│   ├── 02-users.sh             Cuentas de register-service y login-service con permisos mínimos
-│   └── 03-analytics.sh         Base analytics y cuenta de analytics-service
+│   ├── 01-auth-schema.sql      Tablas users, credentials y sessions
+│   ├── 02-analytics-schema.sql Base analytics y sus tablas
+│   └── 03-accounts.sh          Cuentas de register, login y analytics con permisos mínimos
 ├── frontend/
 │   ├── public/                 Aplicación web que sirve nginx (index.html, css/, js/)
 │   ├── test/                   Tests del frontend
@@ -161,7 +161,7 @@ Los cuatro servicios Java comparten la misma disposición interna, todas siguen 
 | Módulo | Responsabilidad | Clases principales |
 |---|---|---|
 | `game-service` | Salas, partidas, reglas y eventos | **Modelo**: `Game`, `Position`, `Board`, `Move`. **Reglas**: `GameRules`, `MoveApplier`, `MoveGenerate`, `CastlingMoveGenerator`, `EnPassantMoveGenerator`. **Casos de uso**: `CreateGameUseCase`, `JoinGameUseCase`, `RetrieveGameUseCase`, `UpdateGameUseCase`, `LegalMovesUseCase`, `ResignGameUseCase`, `ClaimDrawUseCase`. **Plazos**: `DisconnectionPolicy`, `InactivityPolicy`, `GameExpiry`. **Persistencia**: `FileGameStore`, `FileRoomIndex`. **Eventos**: `GameEventPublisher`, `DataLakeGameEventListener` |
-| `login-service` | Sesiones | `LoginUseCase`, `LogoutUseCase`, `VerifySessionUseCase`, `Session`; adaptadores `MySqlCredentialStore`, `MySqlSessionStore`, `BCryptPasswordVerifier`, `SecureRandomTokenGenerator` |
+| `login-service` | Sesiones | `LoginUseCase`, `LogoutUseCase`, `VerifySessionUseCase`, `Authenticator`, `Session`; adaptadores `MySqlCredentialStore`, `MySqlSessionStore`, `BCryptPasswordVerifier`, `SecureRandomTokenGenerator` |
 | `register-service` | Alta de usuarios | `RegisterUserUseCase`, `User`; adaptadores `MySqlUserStore`, `BCryptPasswordHasher` |
 | `analytics-service` | Historial y estadísticas | `MartProjector`, `GetHistoryUseCase`, `GetStatsUseCase`, `MartProjection`; adaptadores `FileEventLog`, `MySqlAnalyticsStore` |
 | `frontend` | Interfaz web | `GameSession`, `GameService` (puerto), `HttpGameService`, `BoardView`; casos de uso en `application/` |

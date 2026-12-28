@@ -7,7 +7,7 @@ import software.ulpgc.chess.application.model.GameResult;
 import software.ulpgc.chess.application.model.PlayerStats;
 import software.ulpgc.chess.application.model.event.GameFinished;
 import software.ulpgc.chess.application.model.event.MoveMade;
-import software.ulpgc.chess.application.usecases.MartProjector;
+import software.ulpgc.chess.application.usecases.support.MartProjector;
 
 import java.time.Instant;
 

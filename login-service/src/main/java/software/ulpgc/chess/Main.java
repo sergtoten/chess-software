@@ -11,6 +11,7 @@ import software.ulpgc.chess.application.ports.system.Clock;
 import software.ulpgc.chess.application.usecases.LoginUseCase;
 import software.ulpgc.chess.application.usecases.LogoutUseCase;
 import software.ulpgc.chess.application.usecases.VerifySessionUseCase;
+import software.ulpgc.chess.application.usecases.support.Authenticator;
 import software.ulpgc.chess.infrastructure.adapters.JavalinBearerInput;
 import software.ulpgc.chess.infrastructure.adapters.JavalinFormInput;
 import software.ulpgc.chess.infrastructure.adapters.JavalinSessionHeaders;
@@ -35,7 +36,8 @@ public class Main {
 
     private static void init(JavalinConfig config, CredentialStore credentials, SessionStore sessions, UserDirectory directory) {
         Clock clock = new SystemClock();
-        UseCase login = new LoginUseCase(credentials, new BCryptPasswordVerifier(), new SecureRandomTokenGenerator(), sessions, clock);
+        Authenticator authenticator = new Authenticator(credentials, new BCryptPasswordVerifier());
+        UseCase login = new LoginUseCase(authenticator, new SecureRandomTokenGenerator(), sessions, clock);
         UseCase logout = new LogoutUseCase(sessions);
         UseCase verify = new VerifySessionUseCase(sessions, clock, directory);
 
