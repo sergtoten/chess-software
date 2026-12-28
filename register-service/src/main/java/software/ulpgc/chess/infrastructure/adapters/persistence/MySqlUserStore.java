@@ -4,7 +4,6 @@ import software.ulpgc.chess.application.model.User;
 import software.ulpgc.chess.application.ports.persistence.UserStore;
 
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -18,49 +17,53 @@ public class MySqlUserStore implements UserStore {
     private static final String INSERT_CREDENTIALS =
             "INSERT INTO credentials (user_id, password_hash) VALUES (?, ?)";
 
-    private final Connection connection;
-    private final PreparedStatement users;
-    private final PreparedStatement credentials;
+    private final MySqlConnection connection;
 
     public static MySqlUserStore createWith(String url, String dbUser, String dbPassword) throws SQLException {
-        return new MySqlUserStore(DriverManager.getConnection(url, dbUser, dbPassword));
+        return new MySqlUserStore(MySqlConnection.createWith(url, dbUser, dbPassword));
     }
 
-    private MySqlUserStore(Connection connection) throws SQLException {
+    private MySqlUserStore(MySqlConnection connection) {
         this.connection = connection;
-        this.connection.setAutoCommit(false);
-        this.users = connection.prepareStatement(INSERT_USER);
-        this.credentials = connection.prepareStatement(INSERT_CREDENTIALS);
     }
 
     @Override
     public synchronized boolean save(User user, String passwordHash) {
         try {
-            try {
-                insertUser(user);
-                insertCredentials(user.id(), passwordHash);
-                connection.commit();
-                return true;
-            } catch (SQLException e) {
-                connection.rollback();
-                if (e.getErrorCode() == DUPLICATE_ENTRY) return false;
-                throw e;
-            }
+            return saveIn(connection.get(), user, passwordHash);
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
     }
 
-    private void insertUser(User user) throws SQLException {
-        users.setString(1, user.id());
-        users.setString(2, user.username());
-        users.setTimestamp(3, Timestamp.from(user.createdAt()));
-        users.executeUpdate();
+    private boolean saveIn(Connection transaction, User user, String passwordHash) throws SQLException {
+        transaction.setAutoCommit(false);
+        try {
+            insertUser(transaction, user);
+            insertCredentials(transaction, user.id(), passwordHash);
+            transaction.commit();
+            return true;
+        } catch (SQLException e) {
+            transaction.rollback();
+            if (e.getErrorCode() == DUPLICATE_ENTRY) return false;
+            throw e;
+        }
     }
 
-    private void insertCredentials(String userId, String passwordHash) throws SQLException {
-        credentials.setString(1, userId);
-        credentials.setString(2, passwordHash);
-        credentials.executeUpdate();
+    private void insertUser(Connection transaction, User user) throws SQLException {
+        try (PreparedStatement users = transaction.prepareStatement(INSERT_USER)) {
+            users.setString(1, user.id());
+            users.setString(2, user.username());
+            users.setTimestamp(3, Timestamp.from(user.createdAt()));
+            users.executeUpdate();
+        }
+    }
+
+    private void insertCredentials(Connection transaction, String userId, String passwordHash) throws SQLException {
+        try (PreparedStatement credentials = transaction.prepareStatement(INSERT_CREDENTIALS)) {
+            credentials.setString(1, userId);
+            credentials.setString(2, passwordHash);
+            credentials.executeUpdate();
+        }
     }
 }

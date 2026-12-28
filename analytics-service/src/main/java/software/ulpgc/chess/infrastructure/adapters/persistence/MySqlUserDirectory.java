@@ -2,8 +2,6 @@ package software.ulpgc.chess.infrastructure.adapters.persistence;
 
 import software.ulpgc.chess.application.ports.UserDirectory;
 
-import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -13,19 +11,19 @@ public class MySqlUserDirectory implements UserDirectory {
 
     private static final String SELECT_USERNAME_BY_ID = "SELECT username FROM users WHERE id = ?";
 
-    private final PreparedStatement byId;
+    private final MySqlConnection connection;
 
-    private MySqlUserDirectory(Connection connection) throws SQLException {
-        this.byId = connection.prepareStatement(SELECT_USERNAME_BY_ID);
+    private MySqlUserDirectory(MySqlConnection connection) {
+        this.connection = connection;
     }
 
     public static MySqlUserDirectory createWith(String url, String dbUser, String dbPassword) throws SQLException {
-        return new MySqlUserDirectory(DriverManager.getConnection(url, dbUser, dbPassword));
+        return new MySqlUserDirectory(MySqlConnection.createWith(url, dbUser, dbPassword));
     }
 
     @Override
     public synchronized Optional<String> usernameOf(String userId) {
-        try {
+        try (PreparedStatement byId = connection.get().prepareStatement(SELECT_USERNAME_BY_ID)) {
             byId.setString(1, userId);
             try (ResultSet rows = byId.executeQuery()) {
                 return rows.next() ? Optional.of(rows.getString(1)) : Optional.empty();

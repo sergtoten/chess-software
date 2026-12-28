@@ -5,7 +5,6 @@ import software.ulpgc.chess.application.model.PlayerStats;
 import software.ulpgc.chess.application.ports.AnalyticsStore;
 
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
@@ -13,20 +12,17 @@ import java.util.Set;
 
 public class MySqlAnalyticsStore implements AnalyticsStore {
 
-    private final Connection connection;
-    private final ProcessedEventsTable processedEvents;
-    private final GamesTable games;
-    private final PlayerStatsTable playerStats;
+    private final MySqlConnection connection;
+    private final ProcessedEventsTable processedEvents = new ProcessedEventsTable();
+    private final GamesTable games = new GamesTable();
+    private final PlayerStatsTable playerStats = new PlayerStatsTable();
 
-    private MySqlAnalyticsStore(Connection connection) throws SQLException {
+    private MySqlAnalyticsStore(MySqlConnection connection) {
         this.connection = connection;
-        this.processedEvents = new ProcessedEventsTable(connection);
-        this.games = new GamesTable(connection);
-        this.playerStats = new PlayerStatsTable(connection);
     }
 
     public static MySqlAnalyticsStore createWith(String url, String dbUser, String dbPassword) throws SQLException {
-        return new MySqlAnalyticsStore(DriverManager.getConnection(url, dbUser, dbPassword));
+        return new MySqlAnalyticsStore(MySqlConnection.createWith(url, dbUser, dbPassword));
     }
 
     @Override
@@ -36,42 +32,47 @@ public class MySqlAnalyticsStore implements AnalyticsStore {
 
     @Override
     public synchronized Optional<GameRecord> findGame(String gameId) {
-        return query(() -> games.find(gameId));
+        return query(current -> games.find(current, gameId));
     }
 
     @Override
     public synchronized Optional<PlayerStats> findStats(String playerId) {
-        return query(() -> playerStats.find(playerId));
+        return query(current -> playerStats.find(current, playerId));
     }
 
     @Override
     public synchronized List<GameRecord> gamesOf(String playerId) {
-        return query(() -> games.of(playerId));
+        return query(current -> games.of(current, playerId));
     }
 
     @Override
     public synchronized void apply(String eventId, Optional<GameRecord> game, List<PlayerStats> stats) {
         try {
-            connection.setAutoCommit(false);
-            try {
-                processedEvents.mark(eventId);
-                if (game.isPresent()) games.save(game.get());
-                for (PlayerStats item : stats) playerStats.save(item);
-                connection.commit();
-            } catch (SQLException e) {
-                connection.rollback();
-                throw e;
-            } finally {
-                connection.setAutoCommit(true);
-            }
+            applyIn(connection.get(), eventId, game, stats);
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
     }
 
-    private static <T> T query(SqlQuery<T> query) {
+    private void applyIn(Connection transaction, String eventId, Optional<GameRecord> game, List<PlayerStats> stats)
+            throws SQLException {
+        transaction.setAutoCommit(false);
         try {
-            return query.run();
+            processedEvents.mark(transaction, eventId);
+            if (game.isPresent()) games.save(transaction, game.get());
+            for (PlayerStats item : stats) playerStats.save(transaction, item);
+            transaction.commit();
+        } catch (SQLException e) {
+            transaction.rollback();
+            throw e;
+        } finally {
+            transaction.setAutoCommit(true);
+        }
+    }
+
+    private <T> T query(SqlQuery<T> query) {
+        try {
+            return query.run(connection.get());
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
@@ -79,6 +80,6 @@ public class MySqlAnalyticsStore implements AnalyticsStore {
 
     @FunctionalInterface
     private interface SqlQuery<T> {
-        T run() throws SQLException;
+        T run(Connection connection) throws SQLException;
     }
 }

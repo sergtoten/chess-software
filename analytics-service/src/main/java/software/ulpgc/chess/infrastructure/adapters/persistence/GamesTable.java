@@ -25,45 +25,41 @@ final class GamesTable {
             + " white_id = new.white_id, black_id = new.black_id, status = new.status,"
             + " moves_count = new.moves_count, result = new.result, reason = new.reason, finished_at = new.finished_at";
 
-    private final PreparedStatement select;
-    private final PreparedStatement selectOf;
-    private final PreparedStatement upsert;
-
-    GamesTable(Connection connection) throws SQLException {
-        this.select = connection.prepareStatement(SELECT);
-        this.selectOf = connection.prepareStatement(SELECT_OF);
-        this.upsert = connection.prepareStatement(UPSERT);
-    }
-
-    Optional<GameRecord> find(String gameId) throws SQLException {
-        select.setString(1, gameId);
-        try (ResultSet rows = select.executeQuery()) {
-            return rows.next() ? Optional.of(toGame(rows)) : Optional.empty();
+    Optional<GameRecord> find(Connection connection, String gameId) throws SQLException {
+        try (PreparedStatement select = connection.prepareStatement(SELECT)) {
+            select.setString(1, gameId);
+            try (ResultSet rows = select.executeQuery()) {
+                return rows.next() ? Optional.of(toGame(rows)) : Optional.empty();
+            }
         }
     }
 
-    List<GameRecord> of(String playerId) throws SQLException {
-        selectOf.setString(1, playerId);
-        selectOf.setString(2, playerId);
-        try (ResultSet rows = selectOf.executeQuery()) {
-            List<GameRecord> games = new ArrayList<>();
-            while (rows.next()) games.add(toGame(rows));
-            return games;
+    List<GameRecord> of(Connection connection, String playerId) throws SQLException {
+        try (PreparedStatement selectOf = connection.prepareStatement(SELECT_OF)) {
+            selectOf.setString(1, playerId);
+            selectOf.setString(2, playerId);
+            try (ResultSet rows = selectOf.executeQuery()) {
+                List<GameRecord> games = new ArrayList<>();
+                while (rows.next()) games.add(toGame(rows));
+                return games;
+            }
         }
     }
 
-    void save(GameRecord game) throws SQLException {
-        upsert.setString(1, game.gameId());
-        upsert.setString(2, game.whiteId().orElse(null));
-        upsert.setString(3, game.blackId().orElse(null));
-        upsert.setString(4, game.status());
-        upsert.setInt(5, game.movesCount());
-        upsert.setString(6, game.result().map(Enum::name).orElse(null));
-        upsert.setString(7, game.reason().orElse(null));
-        upsert.setTimestamp(8, Timestamp.from(game.createdAt()));
-        if (game.finishedAt().isPresent()) upsert.setTimestamp(9, Timestamp.from(game.finishedAt().get()));
-        else upsert.setNull(9, Types.TIMESTAMP);
-        upsert.executeUpdate();
+    void save(Connection connection, GameRecord game) throws SQLException {
+        try (PreparedStatement upsert = connection.prepareStatement(UPSERT)) {
+            upsert.setString(1, game.gameId());
+            upsert.setString(2, game.whiteId().orElse(null));
+            upsert.setString(3, game.blackId().orElse(null));
+            upsert.setString(4, game.status());
+            upsert.setInt(5, game.movesCount());
+            upsert.setString(6, game.result().map(Enum::name).orElse(null));
+            upsert.setString(7, game.reason().orElse(null));
+            upsert.setTimestamp(8, Timestamp.from(game.createdAt()));
+            if (game.finishedAt().isPresent()) upsert.setTimestamp(9, Timestamp.from(game.finishedAt().get()));
+            else upsert.setNull(9, Types.TIMESTAMP);
+            upsert.executeUpdate();
+        }
     }
 
     private GameRecord toGame(ResultSet rows) throws SQLException {

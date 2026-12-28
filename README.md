@@ -27,8 +27,31 @@ El sistema está dividido en piezas independientes con contratos explícitos ent
 
 Tanto el backend como el frontend siguen una arquitectura hexagonal proporcionada a su alcance: dominio y casos de
 uso en el centro, puertos definidos por la aplicación y adaptadores para HTTP, persistencia e interfaz.
-Todo el sistema se levanta con Docker Compose. Por último, como idea propia, el proyecto incluye un lanzador (start.cmd) 
-que construye y arranca todo el sistema con un doble clic.
+Todo el sistema se levanta con Docker Compose. Como ideas propias, el proyecto incluye
+un lanzador (`start.cmd`) que construye y arranca todo el sistema con un doble clic, pistas de movimientos legales en
+el tablero y la revisión de una partida jugada a jugada.
+
+## Índice
+
+- Cómo compilar y ejecutar
+- Servicios y puertos
+- Configuración y datos
+- Reglas del ajedrez
+- Arquitectura de sistemas
+- Arquitectura hexagonal del backend
+- Arquitectura hexagonal ligera del frontend
+- Diagramas
+- Contrato de comunicación
+- Modelo de datos
+- Mecanismo para conectar usuarios
+- Ideas propias
+- Tests
+- Verificación realizada
+- Límites conocidos
+- Capturas del proyecto
+- Dependencias y versión de JDK
+- Estructura de la entrega
+
 ## Cómo compilar y ejecutar
 
 **Requisito:** Docker Desktop (o Docker con Compose v2) en marcha. No hace falta instalar Java, Maven ni Node.js:
@@ -88,97 +111,104 @@ Después, abrir **http://localhost:8000**. Para parar: `docker compose down`.
 - Los datos se guardan en volúmenes de Docker: `games-data` (partidas), `mysql_data` (usuarios, sesiones y marts) y
   `datalake-data` (eventos). Sobreviven a `stop.cmd`, a `docker compose down` y a reiniciar el equipo.
 - Los registros de cada servicio se escriben en la carpeta `logs/` del proyecto.
+- Cada servicio Java lee su configuración de variables de entorno. `docker-compose.yaml` ya define las necesarias:
 
-## Tests
+| Variable | Servicio | Para qué | Valor por defecto |
+|---|---|---|---|
+| `PORT` | Los cuatro | Puerto HTTP | `8080` (`game`), `8082` (`register`), `8083` (`login`), `8085` (`analytics`) |
+| `DATA_DIR` | `game-service` | Carpeta de las partidas | `games` |
+| `LAKE_DIR` | `game-service`, `analytics-service` | Carpeta del data lake | `datalake` |
+| `DISCONNECT_TIMEOUT` | `game-service` | Segundos sin señal de un jugador para darlo por desconectado | `180` |
+| `MOVE_TIMEOUT` | `game-service` | Segundos sin mover para perder por inactividad | `180` |
+| `DB_URL`, `DB_USER`, `DB_PASSWORD` | `login`, `register` y `analytics` | Conexión a MySQL | Obligatorias |
+| `USERS_DB_URL` | `analytics-service` | Base de datos de la que lee los nombres de los jugadores | Obligatoria |
+| `LOG_DIR` | Los cuatro | Carpeta de los registros | `logs` |
 
-No hay `pom.xml` raíz a propósito: cada módulo es independiente y se compila y prueba por separado (JDK 27 y Maven).
+Los dos plazos se cambian añadiendo la variable a `game-service` en `docker-compose.yaml`. Si se cambia `MOVE_TIMEOUT`,
+hay que actualizar también `MOVE_TIMEOUT_SECONDS` en `GameSession.js`, que calcula la cuenta atrás del tablero.
 
-```bash
-mvn -f game-service/pom.xml test
-mvn -f login-service/pom.xml test
-mvn -f register-service/pom.xml test
-mvn -f analytics-service/pom.xml test
-cd frontend && npm test
-```
+## Reglas del ajedrez
 
-Los tests de los servicios Java también se ejecutan al construir sus imágenes de Docker.
+El backend valida todas las jugadas; el frontend solo dibuja. Un movimiento ilegal se rechaza con `422` y la partida no
+cambia.
 
-## Dependencias y versión de JDK
-
-### Versión de JDK
-
-- JDK 27
-
-### Dependencias
-
-- **Java**: Javalin 7.2.4, Gson 2.15.0, Logback 1.5.18 (registros), MySQL Connector/J 26.10.0 y bcrypt 0.10.2
-  (`login-service`, `register-service` y `analytics-service` usan MySQL; bcrypt solo los dos primeros),
-  JUnit Jupiter 6.1.3 y AssertJ 3.27.7 (tests).
-- **Frontend**: ninguna. JavaScript nativo; los tests usan el ejecutor de Node.js (`node --test`), sin paquetes.
-- **Docker**: `maven:3-eclipse-temurin-27` (compilación), `eclipse-temurin:27-jre` (ejecución de los servicios),
-  `nginx:stable`, `mysql:8.4` y `adminer`.
-
-## Estructura de la entrega
-
-```
-chess-software/
-├── start.cmd, start.ps1        Lanzador de Windows (arranca todo y abre el navegador)
-├── stop.cmd, stop.ps1          Para el sistema conservando los datos
-├── docker-compose.yaml         Define todos los contenedores, la red y los volúmenes
-├── .env.example                Variables de ejemplo (el .env real no se versiona)
-├── mysql/init/                 Scripts que crean las bases de datos y las cuentas de MySQL
-│   ├── 01-auth-schema.sql      Tablas users, credentials y sessions
-│   ├── 02-analytics-schema.sql Base analytics y sus tablas
-│   └── 03-accounts.sh          Cuentas de register, login y analytics con permisos mínimos
-├── frontend/
-│   ├── public/                 Aplicación web que sirve nginx (index.html, css/, js/)
-│   ├── test/                   Tests del frontend
-│   ├── nginx.conf              Configuración de nginx: web y pasarela hacia los servicios
-│   └── package.json            Solo declara los módulos ES y el comando de los tests
-├── game-service/               Salas, partidas y reglas del ajedrez
-├── login-service/              Inicio y cierre de sesión
-├── register-service/           Alta de usuarios
-└── analytics-service/          Historial y estadísticas a partir del data lake
-```
-
-Los cuatro servicios Java comparten la misma disposición interna, todas siguen una arquitectura hexagonal:
-
-```
-<servicio>/
-├── pom.xml
-├── Dockerfile
-└── src/
-    ├── main/java/software/ulpgc/chess/
-    │   ├── Main.java           Arranque: crea las piezas, las conecta y publica las rutas
-    │   ├── application/        Dominio y casos de uso (sin frameworks)
-    │   └── infrastructure/     Adaptadores: HTTP, MySQL, ficheros, bcrypt, reloj...
-    ├── main/resources/         Configuración de logging (logback.xml)
-    └── test/java/tests/        Tests, agrupados por capa
-```
-
-### Módulos y clases principales
-
-| Módulo | Responsabilidad | Clases principales |
+| Regla | Cómo se aplica | Clase |
 |---|---|---|
-| `game-service` | Salas, partidas, reglas y eventos | **Modelo**: `Game`, `Position`, `Board`, `Move`. **Reglas**: `GameRules`, `MoveApplier`, `MoveGenerate`, `CastlingMoveGenerator`, `EnPassantMoveGenerator`. **Casos de uso**: `CreateGameUseCase`, `JoinGameUseCase`, `RetrieveGameUseCase`, `UpdateGameUseCase`, `LegalMovesUseCase`, `ResignGameUseCase`, `ClaimDrawUseCase`. **Plazos**: `DisconnectionPolicy`, `InactivityPolicy`, `GameExpiry`. **Persistencia**: `FileGameStore`, `FileRoomIndex`. **Eventos**: `GameEventPublisher`, `DataLakeGameEventListener` |
-| `login-service` | Sesiones | `LoginUseCase`, `LogoutUseCase`, `VerifySessionUseCase`, `Authenticator`, `Session`; adaptadores `MySqlCredentialStore`, `MySqlSessionStore`, `BCryptPasswordVerifier`, `SecureRandomTokenGenerator` |
-| `register-service` | Alta de usuarios | `RegisterUserUseCase`, `User`; adaptadores `MySqlUserStore`, `BCryptPasswordHasher` |
-| `analytics-service` | Historial y estadísticas | `MartProjector`, `GetHistoryUseCase`, `GetStatsUseCase`, `MartProjection`; adaptadores `FileEventLog`, `MySqlAnalyticsStore` |
-| `frontend` | Interfaz web | `GameSession`, `GameService` (puerto), `HttpGameService`, `BoardView`; casos de uso en `application/` |
+| Movimiento de las piezas | Cada pieza según sus reglas, sin poder dejar al propio rey en jaque | `MoveGenerate`, `PawnMoveGenerate`, `GameRules` |
+| Enroque | Corto y largo, si ni el rey ni la torre se han movido, el camino está libre y el rey no pasa por jaque | `CastlingMoveGenerator`, `GameRules` |
+| Comer al paso | Solo en la jugada siguiente al avance doble del peón rival | `EnPassantMoveGenerator` |
+| Promoción | A dama, torre, alfil o caballo, a elección del jugador | `MoveApplier` |
+| Jaque, jaque mate y ahogado | Se calculan después de cada jugada | `GameRules` |
+| Tablas por 50 movimientos | Las reclama el jugador al que le toca mover | `ClaimDrawUseCase` |
+| Rendición | En cualquier momento de la partida, sea o no su turno | `ResignGameUseCase` |
+| Desconexión e inactividad | Pierde quien pasa tres minutos sin dar señal, o sin mover en su turno | `DisconnectionPolicy`, `InactivityPolicy` |
 
-### Dónde está cada cosa
+No se implementan la triple repetición ni el material insuficiente.
 
-- **Reglas del ajedrez**: `game-service/.../application/domain/service/`
-- **Modelo del dominio**: `game-service/.../application/model/`
-- **Casos de uso**: `<servicio>/.../application/usecases/`
-- **Puertos**: `<servicio>/.../application/ports/`
-- **Adaptadores** (HTTP, bases de datos, ficheros...): `<servicio>/.../infrastructure/adapters/`
-- **Tests de los servicios**: `<servicio>/src/test/java/tests/`, en subcarpetas por capa (`modelTest`,
-  `serviceTest`, `usecaseTest`...)
-- **Código del frontend**: `frontend/public/js/`, dividido en `ports/`, `application/`, `adapters/` y `ui/`
-- **Tests del frontend**: `frontend/test/`
+## Arquitectura de sistemas
 
-La carpeta `logs/` se crea al ejecutar el sistema y no está versionada, igual que `target/` y el fichero `.env`.
+El sistema se compone de un frontend, un punto de entrada (nginx), cuatro microservicios Java y dos tipos de
+almacenamiento: una base de datos MySQL y ficheros en volúmenes de Docker. Todo se ejecuta en contenedores y se
+levanta con Docker Compose.
+
+### Componentes
+
+```mermaid
+flowchart LR
+    U["Navegador<br/>(HTML + JS)"] -->|HTTP| N["nginx :8000<br/>web y pasarela"]
+
+    N -->|"/api/login · /api/logout · /api/session"| LS[login-service]
+    N -->|"/api/register"| RS[register-service]
+    N -->|"/api/ (con sesión)"| GS[game-service]
+    N -->|"/api/history · /api/stats (con sesión)"| AS[analytics-service]
+    N -. "auth_request: GET /session" .-> LS
+
+    LS --> AUTH[("MySQL · auth")]
+    RS --> AUTH
+    GS --> GD[("games-data<br/>JSON")]
+    GS -->|"escribe eventos"| DL[("datalake-data<br/>JSONL")]
+    DL -->|"solo lectura"| AS
+    AS --> AN[("MySQL · analytics")]
+    AS -->|"SELECT id, username"| AUTH
+```
+
+| Componente | Tecnología | Responsabilidad |
+|---|---|---|
+| **Frontend** | HTML y JavaScript (módulos ES) | Pantallas de acceso, lobby y partida; tablero; llamadas a la API |
+| **nginx** | `nginx:stable` | Sirve la web, reparte las peticiones a cada servicio y comprueba la sesión (pasarela) |
+| **login-service** | Java 27, Javalin | Inicio y cierre de sesión; verifica el token de una sesión |
+| **register-service** | Java 27, Javalin | Alta de usuarios; guarda la contraseña con bcrypt |
+| **game-service** | Java 27, Javalin | Salas, partidas y reglas del ajedrez; publica un evento por cada cambio relevante |
+| **analytics-service** | Java 27, Javalin | Proyecta los eventos a tablas de historial y estadísticas y las sirve |
+| **MySQL** | `mysql:8.4` | Una cuenta por servicio con permisos mínimos; bases `auth` y `analytics` |
+| **Adminer** | `adminer` | Cliente web de MySQL (http://localhost:8081), solo para depurar. No forma parte del funcionamiento del sistema |
+
+La única pieza accesible desde el exterior es nginx (puerto 8000) ya que lo demás es para desarrollo. Los cuatro servicios Java solo se alcanzan a
+través de él, dentro de la red de Docker, por su nombre (por ejemplo `http://game-service:8080`).
+
+### Cómo se identifica el jugador
+
+El jugador nunca envía su identidad: la decide el servidor a partir de la sesión.
+
+1. Tras iniciar sesión, `login-service` devuelve un token aleatorio. El frontend lo envía en cada petición con la
+   cabecera `Authorization: Bearer <token>`.
+2. Antes de reenviar una petición a `game-service` o a `analytics-service`, nginx hace una subpetición interna
+   `GET /session` a `login-service` (módulo `auth_request`). Si el token no es válido o ha caducado, nginx responde
+   `401` y la petición no llega al servicio.
+3. Si es válido, `login-service` devuelve el identificador y el nombre del jugador, y nginx los añade a la petición
+   como cabeceras `X-Player-Id` y `X-Player-Name`. Sobrescriben cualquier cabecera con ese nombre que envíe el
+   cliente, así que no se pueden falsificar.
+
+### Almacenamiento
+
+| Almacén | Tipo | Contenido | Quién escribe | Quién lee |
+|---|---|---|---|---|
+| `auth` | Base de datos MySQL | Usuarios, credenciales y sesiones | `register-service`, `login-service` | `login-service`; `analytics-service` solo `id` y `username` |
+| `games-data` | Ficheros JSON | Estado actual de cada partida e índice de salas | `game-service` | `game-service` |
+| `datalake-data` | Ficheros JSONL | Un evento por línea, de solo añadir | `game-service` | `analytics-service` |
+| `analytics` | Base de datos MySQL | Historial de partidas y estadísticas | `analytics-service` | `analytics-service` |
+
+`auth` y `analytics` son dos bases de datos distintas dentro de un mismo servidor MySQL (volumen `mysql_data`).
 
 ## Arquitectura hexagonal del backend
 
@@ -234,6 +264,9 @@ nunca de Javalin.
 | `ColorPicker` | `RandomColorPicker` | Color del creador de la sala |
 | `CodeGenerator` | `RandomRoomCodeGenerator` | Código de sala |
 
+Las partidas, el índice de salas y la presencia se guardan de forma atómica (`AtomicFile`): se escribe un fichero
+temporal y se renombra, así que una lectura simultánea nunca encuentra un fichero a medias.
+
 Los símbolos de la notación FEN y del formato UCI solo existen en los adaptadores. El dominio trabaja con sus
 propios tipos.
 
@@ -267,6 +300,8 @@ funciones. Así se prueba cada caso de uso con el servicio real de reglas sin to
 | `login-service` | `LoginUseCase`, `LogoutUseCase`, `VerifySessionUseCase` | `CredentialStore`, `SessionStore`, `UserDirectory`, `PasswordVerifier`, `TokenGenerator`, `Clock` | `MySqlCredentialStore`, `MySqlSessionStore`, `MySqlUserDirectory`, `BCryptPasswordVerifier`, `SecureRandomTokenGenerator`, `SystemClock` |
 | `register-service` | `RegisterUserUseCase` | `UserStore`, `PasswordHasher`, `Clock` | `MySqlUserStore`, `BCryptPasswordHasher`, `SystemClock` |
 | `analytics-service` | `MartProjector`, `GetHistoryUseCase`, `GetStatsUseCase` | `EventLog`, `AnalyticsStore`, `UserDirectory`, `MartSerializer` | `FileEventLog`, `MySqlAnalyticsStore`, `MySqlUserDirectory`, `MartJsonSerializer` |
+
+En los tres, `MySqlConnection` comprueba la conexión antes de cada operación y abre otra si se ha perdido.
 
 ## Arquitectura hexagonal ligera del frontend
 
@@ -304,73 +339,14 @@ Basta con añadir `?fake` a la URL para que `main.js` use `FakeAuthService`, `Fa
 `FakeHistoryService` en lugar de los adaptadores HTTP: la aplicación funciona sin backend. Los tests (`node --test`)
 usan estos mismos dobles para probar los casos de uso, y el adaptador HTTP se prueba con un `fetch` falso.
 
-## Arquitectura de sistemas
+## Diagramas
 
-El sistema se compone de un frontend, un punto de entrada (nginx), cuatro microservicios Java y dos tipos de
-almacenamiento: una base de datos MySQL y ficheros en volúmenes de Docker. Todo se ejecuta en contenedores y se
-levanta con Docker Compose.
+Los diagramas están en [`docs/diagrams`](docs/diagrams/README.md), con una breve explicación de cada microservicio:
+uno general del sistema y uno por servicio con sus casos de uso, puertos y adaptadores.
 
-### Componentes
+![Arquitectura del sistema](docs/diagrams/chess-software.drawio.svg)
 
-```mermaid
-flowchart LR
-    U["Navegador<br/>(HTML + JS)"] -->|HTTP| N["nginx :8000<br/>web y pasarela"]
-
-    N -->|"/api/login · /api/logout · /api/session"| LS[login-service]
-    N -->|"/api/register"| RS[register-service]
-    N -->|"/api/ (con sesión)"| GS[game-service]
-    N -->|"/api/history · /api/stats (con sesión)"| AS[analytics-service]
-    N -. "auth_request: GET /session" .-> LS
-
-    LS --> AUTH[("MySQL · auth")]
-    RS --> AUTH
-    GS --> GD[("games-data<br/>JSON")]
-    GS -->|"escribe eventos"| DL[("datalake-data<br/>JSONL")]
-    DL -->|"solo lectura"| AS
-    AS --> AN[("MySQL · analytics")]
-    AS -->|"SELECT id, username"| AUTH
-```
-### Componentes
-
-| Componente | Tecnología | Responsabilidad |
-|---|---|---|
-| **Frontend** | HTML y JavaScript (módulos ES) | Pantallas de acceso, lobby y partida; tablero; llamadas a la API |
-| **nginx** | `nginx:stable` | Sirve la web, reparte las peticiones a cada servicio y comprueba la sesión (pasarela) |
-| **login-service** | Java 27, Javalin | Inicio y cierre de sesión; verifica el token de una sesión |
-| **register-service** | Java 27, Javalin | Alta de usuarios; guarda la contraseña con bcrypt |
-| **game-service** | Java 27, Javalin | Salas, partidas y reglas del ajedrez; publica un evento por cada cambio relevante |
-| **analytics-service** | Java 27, Javalin | Proyecta los eventos a tablas de historial y estadísticas y las sirve |
-| **MySQL** | `mysql:8.4` | Una cuenta por servicio con permisos mínimos; bases `auth` y `analytics` |
-| **Adminer** | `adminer` | Cliente web de MySQL (http://localhost:8081), solo para depurar. No forma parte del funcionamiento del sistema |
-
-La única pieza accesible desde el exterior es nginx (puerto 8000) ya que lo demás es para desarrollo. Los cuatro servicios Java solo se alcanzan a
-través de él, dentro de la red de Docker, por su nombre (por ejemplo `http://game-service:8080`).
-
-### Cómo se identifica el jugador
-
-El jugador nunca envía su identidad: la decide el servidor a partir de la sesión.
-
-1. Tras iniciar sesión, `login-service` devuelve un token aleatorio. El frontend lo envía en cada petición con la
-   cabecera `Authorization: Bearer <token>`.
-2. Antes de reenviar una petición a `game-service` o a `analytics-service`, nginx hace una subpetición interna
-   `GET /session` a `login-service` (módulo `auth_request`). Si el token no es válido o ha caducado, nginx responde
-   `401` y la petición no llega al servicio.
-3. Si es válido, `login-service` devuelve el identificador y el nombre del jugador, y nginx los añade a la petición
-   como cabeceras `X-Player-Id` y `X-Player-Name`. Sobrescriben cualquier cabecera con ese nombre que envíe el
-   cliente, así que no se pueden falsificar.
-
-### Almacenamiento
-
-| Almacén | Tipo | Contenido | Quién escribe | Quién lee |
-|---|---|---|---|---|
-| `auth` | Base de datos MySQL | Usuarios, credenciales y sesiones | `register-service`, `login-service` | `login-service`; `analytics-service` solo `id` y `username` |
-| `games-data` | Ficheros JSON | Estado actual de cada partida e índice de salas | `game-service` | `game-service` |
-| `datalake-data` | Ficheros JSONL | Un evento por línea, de solo añadir | `game-service` | `analytics-service` |
-| `analytics` | Base de datos MySQL | Historial de partidas y estadísticas | `analytics-service` | `analytics-service` |
-
-`auth` y `analytics` son dos bases de datos distintas dentro de un mismo servidor MySQL (volumen `mysql_data`).
-
-### Contrato de comunicación
+## Contrato de comunicación
 
 Todas las rutas cuelgan de `/api/` en nginx. Salvo que se indique lo contrario, las respuestas son JSON; los
 errores tienen la forma `{"error": "mensaje"}`. Las peticiones `GET` envían los parámetros en la URL y las
@@ -610,6 +586,51 @@ Además, convierte el historial en algo útil de verdad, porque cada partida gua
   jugada, que es la única cuyo estado se conoce.
 - Límite: la notación no desambigua dos piezas iguales que podrían ir a la misma casilla (`Nd2` en lugar de `Nbd2`).
 
+## Tests
+
+No hay `pom.xml` raíz a propósito: cada módulo es independiente y se compila y prueba por separado (JDK 27 y Maven).
+
+```bash
+mvn -f game-service/pom.xml test
+mvn -f login-service/pom.xml test
+mvn -f register-service/pom.xml test
+mvn -f analytics-service/pom.xml test
+cd frontend && npm test
+```
+
+Los tests de los servicios Java también se ejecutan al construir sus imágenes de Docker.
+
+## Verificación realizada
+
+### Pruebas automatizadas
+
+```bash
+mvn -f game-service/pom.xml test
+mvn -f login-service/pom.xml test
+mvn -f register-service/pom.xml test
+mvn -f analytics-service/pom.xml test
+cd frontend && npm test
+```
+
+Resultado: **460 pruebas, todas en verde** (315 en `game-service`, 32 en `login-service`, 18 en
+`register-service`, 23 en `analytics-service` y 72 en el frontend). Cubren las reglas del ajedrez, cada caso de uso
+con almacenes en memoria, el guardado en ficheros, los plazos de desconexión e inactividad, los eventos, el JSON, el data lake y los casos de
+uso y adaptadores del frontend. Los tests de los servicios Java también se ejecutan al construir sus imágenes.
+
+### Comprobaciones manuales
+
+| Comprobación | Cómo se hizo | Resultado |
+|---|---|---|
+| Ejecutar desde una copia limpia | Clonar el repositorio en una carpeta nueva, con otro nombre de proyecto de Compose, y ejecutar `start.cmd` | Arrancan los 7 contenedores, MySQL crea sus tablas y cuentas desde cero y se puede jugar |
+| Crear una sala, unir dos usuarios y registrar movimientos | Dos cuentas en dos sesiones del navegador; una crea la sala y la otra se une con el código | La partida avanza en las dos sesiones y termina con jaque mate |
+| Consultar el histórico | Lista "Mis partidas" y `GET /api/?id=…` | Aparece la partida con sus movimientos, su resultado y las estadísticas |
+| Revisar una partida | Con una partida de varias jugadas, pulsar una jugada de la lista y usar las flechas del teclado | El tablero muestra esa posición, aparece el aviso de revisión y "Volver al final" devuelve a la actual |
+| Movimiento ilegal | Mover un peón tres casillas | `422` y la partida no cambia |
+| Petición inválida | Movimiento mal formado, fuera de turno, en partida ajena, id inexistente y petición sin sesión | `400`, `409`, `403`, `404` y `401` |
+| La identidad no se falsifica | Petición con una cabecera `X-Player-Id` inventada | nginx la sobrescribe con la de la sesión |
+| Persistencia al reiniciar | Parar con `stop.cmd` y volver a arrancar | Las partidas y los usuarios siguen ahí |
+| Sustituir un adaptador por un doble | Tests con almacenes en memoria y modo `?fake` del frontend | Los casos de uso no cambian |
+
 ## Límites conocidos
 
 **Reglas del ajedrez**
@@ -633,7 +654,8 @@ Además, convierte el historial en algo útil de verdad, porque cada partida gua
   se adelanta o se retrasa.
 
 **Servicios y base de datos**
-- Cada servicio mantiene una única conexión a MySQL. Si MySQL se reinicia, hay que reiniciar los servicios.
+- Cada adaptador de MySQL usa una única conexión, así que sus consultas van de una en una. Si la conexión se pierde
+  (MySQL se reinicia o la cierra por inactividad), se abre otra en la siguiente petición.
 - Si `login-service` está caído, las rutas protegidas devuelven un error `500` en lugar de `401`.
 - `analytics-service` lee el data lake completo en cada actualización, lo que sería lento si crece mucho. Las
   estadísticas solo cuentan partidas terminadas.
@@ -649,45 +671,117 @@ Además, convierte el historial en algo útil de verdad, porque cada partida gua
 - Las pistas de movimientos requieren una petición extra al servidor por cada posición, y no se muestran en el modo
   de pruebas del frontend (`?fake`), que no conoce las reglas.
 
-## Capturas del proyecto (PRIMERA VERSIÓN)
-<img width="701" height="537" alt="image" src="https://github.com/user-attachments/assets/8649d641-44fc-49ce-a80e-87bd146b96cd" />
-<img width="719" height="628" alt="image" src="https://github.com/user-attachments/assets/1f1706b6-1ab0-4096-be74-3e144f9c4f96" />
-<img width="1349" height="479" alt="image" src="https://github.com/user-attachments/assets/06661023-fed1-43ea-8603-3e68c43393c8" />
-<img width="770" height="452" alt="image" src="https://github.com/user-attachments/assets/d308049f-77aa-43b1-ac46-69888b951cd8" />
+## Capturas del proyecto
 
-## Capturas del proyecto (VERSIÓN FINAL)
-<img width="1911" height="965" alt="image" src="https://github.com/user-attachments/assets/2b78308e-8d99-4bf8-b800-4e08396fa3b0" />
-<img width="1912" height="965" alt="image" src="https://github.com/user-attachments/assets/5166e4a9-6412-4622-b8ce-0fe68d555ef1" />
-<img width="1915" height="960" alt="image" src="https://github.com/user-attachments/assets/66f2d891-d16c-425a-9af8-6bd48cbe135b" />
-<img width="1911" height="911" alt="image" src="https://github.com/user-attachments/assets/54679fc2-ad39-484a-8694-96a30549a38c" />
+### Versión final
 
-## Verificación realizada
+**Pantalla de acceso, para entrar o crear una cuenta.**
 
-### Pruebas automatizadas
+<img width="1911" height="965" alt="Pantalla de acceso, para entrar o crear una cuenta" src="https://github.com/user-attachments/assets/2b78308e-8d99-4bf8-b800-4e08396fa3b0" />
 
-```bash
-mvn -f game-service/pom.xml test
-mvn -f login-service/pom.xml test
-mvn -f register-service/pom.xml test
-mvn -f analytics-service/pom.xml test
-cd frontend && npm test
+**Lobby: crear una sala o unirse con un código, y el historial con las estadísticas del jugador.**
+
+<img width="1912" height="965" alt="Lobby: crear una sala o unirse con un código, y el historial con las estadísticas del jugador" src="https://github.com/user-attachments/assets/5166e4a9-6412-4622-b8ce-0fe68d555ef1" />
+
+**Partida registrada, abierta desde el historial: jaque mate, lista de jugadas y botones para revisarlas.**
+
+<img width="1915" height="960" alt="Partida registrada, abierta desde el historial: jaque mate, lista de jugadas y botones para revisarlas" src="https://github.com/user-attachments/assets/66f2d891-d16c-425a-9af8-6bd48cbe135b" />
+
+**Sala recién creada, con su código, a la espera del rival.**
+
+<img width="1911" height="911" alt="Sala recién creada, con su código, a la espera del rival" src="https://github.com/user-attachments/assets/54679fc2-ad39-484a-8694-96a30549a38c" />
+
+### Primera versión
+
+**Pantalla de acceso, para entrar o crear una cuenta.**
+
+<img width="701" height="537" alt="Pantalla de acceso, para entrar o crear una cuenta" src="https://github.com/user-attachments/assets/8649d641-44fc-49ce-a80e-87bd146b96cd" />
+
+**Lobby: crear una sala, unirse con un código y lista "Mis partidas".**
+
+<img width="719" height="628" alt="Lobby: crear una sala, unirse con un código y lista 'Mis partidas'" src="https://github.com/user-attachments/assets/1f1706b6-1ab0-4096-be74-3e144f9c4f96" />
+
+**La misma partida vista por los dos jugadores, con las pistas de movimientos de la pieza seleccionada.**
+
+<img width="1349" height="479" alt="La misma partida vista por los dos jugadores, con las pistas de movimientos de la pieza seleccionada" src="https://github.com/user-attachments/assets/06661023-fed1-43ea-8603-3e68c43393c8" />
+
+**Partida terminada por rendición, con sus movimientos registrados.**
+
+<img width="770" height="452" alt="Partida terminada por rendición, con sus movimientos registrados" src="https://github.com/user-attachments/assets/d308049f-77aa-43b1-ac46-69888b951cd8" />
+
+## Dependencias y versión de JDK
+
+### Versión de JDK
+
+- JDK 27
+
+### Dependencias
+
+- **Java**: Javalin 7.2.4, Gson 2.15.0, Logback 1.5.18 (registros), MySQL Connector/J 26.10.0 y bcrypt 0.10.2
+  (`login-service`, `register-service` y `analytics-service` usan MySQL; bcrypt solo los dos primeros),
+  JUnit Jupiter 6.1.3 y AssertJ 3.27.7 (tests).
+- **Frontend**: ninguna. JavaScript nativo; los tests usan el ejecutor de Node.js (`node --test`), sin paquetes.
+- **Docker**: `maven:3-eclipse-temurin-27` (compilación), `eclipse-temurin:27-jre` (ejecución de los servicios),
+  `nginx:stable`, `mysql:8.4` y `adminer`.
+
+## Estructura de la entrega
+
+```
+chess-software/
+├── start.cmd, start.ps1        Lanzador de Windows (arranca todo y abre el navegador)
+├── stop.cmd, stop.ps1          Para el sistema conservando los datos
+├── docker-compose.yaml         Define todos los contenedores, la red y los volúmenes
+├── .env.example                Variables de ejemplo (el .env real no se versiona)
+├── mysql/init/                 Scripts que crean las bases de datos y las cuentas de MySQL
+│   ├── 01-auth-schema.sql      Tablas users, credentials y sessions
+│   ├── 02-analytics-schema.sql Base analytics y sus tablas
+│   └── 03-accounts.sh          Cuentas de register, login y analytics con permisos mínimos
+├── frontend/
+│   ├── public/                 Aplicación web que sirve nginx (index.html, css/, js/)
+│   ├── test/                   Tests del frontend
+│   ├── nginx.conf              Configuración de nginx: web y pasarela hacia los servicios
+│   └── package.json            Solo declara los módulos ES y el comando de los tests
+├── game-service/               Salas, partidas y reglas del ajedrez
+├── login-service/              Inicio y cierre de sesión
+├── register-service/           Alta de usuarios
+└── analytics-service/          Historial y estadísticas a partir del data lake
 ```
 
-Resultado: **454 pruebas, todas en verde** (310 en `game-service`, 32 en `login-service`, 18 en
-`register-service`, 22 en `analytics-service` y 72 en el frontend). Cubren las reglas del ajedrez, cada caso de uso
-con almacenes en memoria, los plazos de desconexión e inactividad, los eventos, el JSON, el data lake y los casos de
-uso y adaptadores del frontend. Los tests de los servicios Java también se ejecutan al construir sus imágenes.
+Los cuatro servicios Java comparten la misma disposición interna, todas siguen una arquitectura hexagonal:
 
-### Comprobaciones manuales
+```
+<servicio>/
+├── pom.xml
+├── Dockerfile
+└── src/
+    ├── main/java/software/ulpgc/chess/
+    │   ├── Main.java           Arranque: crea las piezas, las conecta y publica las rutas
+    │   ├── application/        Dominio y casos de uso (sin frameworks)
+    │   └── infrastructure/     Adaptadores: HTTP, MySQL, ficheros, bcrypt, reloj...
+    ├── main/resources/         Configuración de logging (logback.xml)
+    └── test/java/tests/        Tests, agrupados por capa
+```
 
-| Comprobación | Cómo se hizo | Resultado |
+### Módulos y clases principales
+
+| Módulo | Responsabilidad | Clases principales |
 |---|---|---|
-| Ejecutar desde una copia limpia | Clonar el repositorio en una carpeta nueva, con otro nombre de proyecto de Compose, y ejecutar `start.cmd` | Arrancan los 7 contenedores, MySQL crea sus tablas y cuentas desde cero y se puede jugar |
-| Crear una sala, unir dos usuarios y registrar movimientos | Dos cuentas en dos sesiones del navegador; una crea la sala y la otra se une con el código | La partida avanza en las dos sesiones y termina con jaque mate |
-| Consultar el histórico | Lista "Mis partidas" y `GET /api/?id=…` | Aparece la partida con sus movimientos, su resultado y las estadísticas |
-| Revisar una partida | Con una partida de varias jugadas, pulsar una jugada de la lista y usar las flechas del teclado | El tablero muestra esa posición, aparece el aviso de revisión y "Volver al final" devuelve a la actual |
-| Movimiento ilegal | Mover un peón tres casillas | `422` y la partida no cambia |
-| Petición inválida | Movimiento mal formado, fuera de turno, en partida ajena, id inexistente y petición sin sesión | `400`, `409`, `403`, `404` y `401` |
-| La identidad no se falsifica | Petición con una cabecera `X-Player-Id` inventada | nginx la sobrescribe con la de la sesión |
-| Persistencia al reiniciar | Parar con `stop.cmd` y volver a arrancar | Las partidas y los usuarios siguen ahí |
-| Sustituir un adaptador por un doble | Tests con almacenes en memoria y modo `?fake` del frontend | Los casos de uso no cambian |
+| `game-service` | Salas, partidas, reglas y eventos | **Modelo**: `Game`, `Position`, `Board`, `Move`. **Reglas**: `GameRules`, `MoveApplier`, `MoveGenerate`, `CastlingMoveGenerator`, `EnPassantMoveGenerator`. **Casos de uso**: `CreateGameUseCase`, `JoinGameUseCase`, `RetrieveGameUseCase`, `UpdateGameUseCase`, `LegalMovesUseCase`, `ResignGameUseCase`, `ClaimDrawUseCase`. **Plazos**: `DisconnectionPolicy`, `InactivityPolicy`, `GameExpiry`. **Persistencia**: `FileGameStore`, `FileRoomIndex`. **Eventos**: `GameEventPublisher`, `DataLakeGameEventListener` |
+| `login-service` | Sesiones | `LoginUseCase`, `LogoutUseCase`, `VerifySessionUseCase`, `Authenticator`, `Session`; adaptadores `MySqlCredentialStore`, `MySqlSessionStore`, `BCryptPasswordVerifier`, `SecureRandomTokenGenerator` |
+| `register-service` | Alta de usuarios | `RegisterUserUseCase`, `User`; adaptadores `MySqlUserStore`, `BCryptPasswordHasher` |
+| `analytics-service` | Historial y estadísticas | `MartProjector`, `GetHistoryUseCase`, `GetStatsUseCase`, `MartProjection`; adaptadores `FileEventLog`, `MySqlAnalyticsStore` |
+| `frontend` | Interfaz web | `GameSession`, `GameService` (puerto), `HttpGameService`, `BoardView`; casos de uso en `application/` |
+
+### Dónde está cada cosa
+
+- **Reglas del ajedrez**: `game-service/.../application/domain/rules/`
+- **Modelo del dominio**: `game-service/.../application/model/`
+- **Casos de uso**: `<servicio>/.../application/usecases/`
+- **Puertos**: `<servicio>/.../application/ports/`
+- **Adaptadores** (HTTP, bases de datos, ficheros...): `<servicio>/.../infrastructure/adapters/`
+- **Tests de los servicios**: `<servicio>/src/test/java/tests/`, en subcarpetas por capa (`modelTest`,
+  `serviceTest`, `usecaseTest`...)
+- **Código del frontend**: `frontend/public/js/`, dividido en `ports/`, `application/`, `adapters/` y `ui/`
+- **Tests del frontend**: `frontend/test/`
+
+La carpeta `logs/` se crea al ejecutar el sistema y no está versionada, igual que `target/` y el fichero `.env`.

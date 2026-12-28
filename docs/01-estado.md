@@ -167,13 +167,33 @@
 - Probado en dos MySQL temporales con el volumen vacío (scripts antiguos y nuevos): tablas y permisos idénticos, y las cuentas solo pueden hacer lo suyo. La BD real no se ha tocado. README y `docs/` actualizados.
 
 ### Confirmado el 28 dic (`EventJsonMapper` en `analytics-service`, sin commitear)
-- `EventJsonMapper.toEvent(EventJson)` estático, inverso del de `game-service`; `FileEventLog` se queda con los ficheros, Gson y el log. Un tipo desconocido lanza `IllegalArgumentException` y la línea se salta como antes. Sin probar con Docker.
+- `EventJsonMapper.toEvent(EventJson)` estático, inverso del de `game-service`; `FileEventLog` se queda con los ficheros, Gson y el log. Un tipo desconocido lanza `IllegalArgumentException` y la línea se salta como antes.
 - **Corregido (28 dic):** una línea del lago con `occurredAt` mal formado daba 500 en `/history` y `/stats`; `FileEventLog.parse` captura ahora `DateTimeException` y se la salta. Test nuevo en `FileEventLogTest`; **23 tests de `analytics-service` en verde**.
 
 ### Confirmado el 28 dic (paquetes de `usecases` en `analytics-service`, sin commitear)
-- Como en `game-service`: `MartProjector` y `UseCaseOutput` pasan a `usecases.support` y `PlayerIdReader` a `usecases.input` (ahora `public`). Mismo comportamiento; **23 tests en verde** compilando desde cero; sin probar con Docker.
+- Como en `game-service`: `MartProjector` y `UseCaseOutput` pasan a `usecases.support` y `PlayerIdReader` a `usecases.input` (ahora `public`). Mismo comportamiento; **23 tests en verde** compilando desde cero.
+- **Probado con Docker (28 dic), junto con `EventJsonMapper`:** mate del loco por nginx entre dos cuentas, historial y estadísticas correctos para las dos y sin contar dos veces; sin token 401. En un entorno aislado creado con los scripts nuevos de `mysql/init/`, una línea con la fecha rota se salta con un aviso y `/history` y `/stats` responden 200.
+
+### Confirmado el 28 dic (reconexión a MySQL y guardado atómico, sin commitear)
+- **`MySqlConnection`** (package-private, una copia en `login`, `register` y `analytics-service`): guarda la conexión única y, en `get()`, la comprueba con `isValid` y abre otra si se ha perdido. Los adaptadores preparan la sentencia en cada operación (`try`-with-resources); una transacción usa la misma conexión de principio a fin. `createWith` y `Main` no cambian.
+- **`AtomicFile.write`** (`game-service`, package-private): fichero temporal + `ATOMIC_MOVE`, en UTF-8. Lo usan `FileGameStore`, `FileRoomIndex` y `FilePresenceTracker` (que ya lo hacía por su cuenta).
+- **455 tests en verde.** Probado en contenedores aparte: registro, login, sesión, logout, historial y estadísticas funcionan tras caducar la conexión y tras reiniciar MySQL, sin errores 500; 140.000 lecturas durante 6.000 escrituras, ninguna incompleta. Tests nuevos (lista aceptada) en `tests/persistenceTest`: `FileGameStoreTest` (3) y `FileRoomIndexTest` (2); **315 de `game-service`, 460 en total**. La escritura atómica con lecturas simultáneas y la reconexión a MySQL no tienen test automático, solo la prueba a mano.
+- Sigue igual: si dos peticiones modifican la misma partida a la vez, gana la última. README actualizado solo en el límite de MySQL.
+
+### Confirmado el 28 dic (README de la raíz y de los diagramas, sin commitear)
+- **`docs/diagrams/README.md`:** los cinco diagramas con una explicación breve de cada microservicio. La carpeta `frontend/` del diagrama ya no existe (no la borró Claude).
+- **`README.md`:** reordenado con el estilo de `control-presencia` (objetivo, índice sin enlaces y secciones en ese orden), sin quitar texto. Corregidos los fallos de la revisión: 460 tests, ruta `domain/rules/`, "Componentes" repetido y pie en las capturas. Añadidos: "Reglas del ajedrez", tabla de variables de entorno, "Diagramas", `AtomicFile` y `MySqlConnection`.
 
 ## Detectado en el código, pendiente de tu confirmación
+### Notas del 28 dic (revisión contra el enunciado y diagramas, Claude, sin commitear)
+- **Diagramas:** `docs/diagrams/<servicio>/<servicio>.drawio` (los cuatro servicios Java y `frontend`) y `docs/diagrams/chess-software.drawio` (general). XML en varias líneas; dibujados con el visor de draw.io para revisar solapes.
+- **Revisión:** los 11 requisitos funcionales cubiertos. Sin violaciones de capas ni ciclos entre paquetes; los únicos ciclos entre clases son los `sealed` con sus records. **455 tests en verde** (310, 32, 18, 23 y 72 del frontend).
+- **Fallos detectados (los dos primeros, corregidos y confirmados, ver "Hecho"; el resto, sin corregir):**
+  - Conexión única a MySQL: también se rompe **por inactividad** (`wait_timeout`, 8 h por defecto), no solo al reiniciar MySQL. Comprobado en un MySQL temporal con el límite a 6 s: el login pasa a dar 500 hasta reiniciar el servicio. Afecta a los tres servicios con MySQL; el README solo cuenta el caso del reinicio.
+  - `FileGameStore` (y `FileRoomIndex`) no escriben de forma atómica: una lectura simultánea puede ver la partida a medias (reproducido con una prueba de estrés). `FilePresenceTracker` ya lo resuelve con fichero temporal + `ATOMIC_MOVE`.
+  - README: recuento de tests, ruta `domain/service/`, título "Componentes" repetido y capturas sin pie. **Corregido y confirmado, ver "Hecho".**
+  - Menores: `getBytes()`/`new String` sin charset en `FileGameStore` y `FileRoomIndex`; import sin usar en `MySqlCredentialStore`; `UseCaseOutput` de `register-service` fuera de `support`; `CLAUDE.md` aún nombra `login-store`, `backend` y `fronted`; `.idea/` versionado con rutas de módulos que ya no existen.
+
 ### Notas del 27 dic
 - **Decidido por el usuario:** `Game` se queda como está (con `Seat`, sin más clases auxiliares).
 - **Probado con Docker por la API (Claude), con `Seat`, eventos y `ports.system`:** mate del loco, rendición de cada bando, errores 403/409/422, pistas, historial y estadísticas; las 30 partidas antiguas terminadas o en espera se cargan con 200; sin errores en los logs. No probado en el navegador ni cargadas las 5 antiguas en curso (al abrirlas se darían por abandonadas).

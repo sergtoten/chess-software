@@ -19,9 +19,7 @@ public class FileRoomIndex implements RoomIndex {
     @Override
     public void saveRoom(String roomCode, String id) {
         try {
-            File file = toFile(roomCode);
-            Files.createDirectories(file.getParentFile().toPath());
-            Files.write(file.toPath(), id.getBytes());
+            AtomicFile.write(toFile(roomCode), id);
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
@@ -30,8 +28,7 @@ public class FileRoomIndex implements RoomIndex {
     @Override
     public Optional<String> findGameId(String roomCode) {
         try {
-            byte[] data = Files.readAllBytes(toFile(roomCode).toPath());
-            return Optional.of(new String(data));
+            return Optional.of(Files.readString(toFile(roomCode).toPath()));
         }catch (NoSuchFileException e) {
             return Optional.empty();
         } catch (IOException e) {

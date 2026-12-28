@@ -19,8 +19,7 @@ public class FileGameStore implements GameStore {
     @Override
     public Optional<String> load(String id) {
         try {
-            byte[] data = Files.readAllBytes(toFile(id).toPath());
-            return Optional.of(new String(data));
+            return Optional.of(Files.readString(toFile(id).toPath()));
         } catch (NoSuchFileException e) {
             return Optional.empty();
         } catch (IOException e) {
@@ -31,9 +30,7 @@ public class FileGameStore implements GameStore {
     @Override
     public void save(String id, String game) {
         try {
-            File file = toFile(id);                                   
-            Files.createDirectories(file.getParentFile().toPath());
-            Files.write(file.toPath(), game.getBytes());
+            AtomicFile.write(toFile(id), game);
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
